@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "纵览",
+    "description": "扩展在 Chrome 网上应用店和 chrome://extensions 中显示的名称"
+  },
+  "extDescription": {
+    "message": "把 Google、Bing、DuckDuckGo 和百度的搜索结果排成更易读的单列或双列布局，并支持自动翻页。",
+    "description": "扩展在 Chrome 网上应用店和 chrome://extensions 中显示的简介"
+  },
+  "actionTitle": {
+    "message": "纵览",
+    "description": "后台脚本写入当前布局模式前，工具栏图标的默认悬停标题"
+  }
+}

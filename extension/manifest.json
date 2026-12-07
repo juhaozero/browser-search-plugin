@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "SearchLayout - 搜索结果布局",
-  "version": "1.0.3",
-  "description": "把搜索结果排成更易读的单列或双列布局，并支持自动翻页。",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "1.0.5",
+  "description": "__MSG_extDescription__",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -10,7 +11,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "SearchLayout",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

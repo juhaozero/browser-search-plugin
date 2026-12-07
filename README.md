@@ -81,7 +81,7 @@ npm run build
 
 开发环境要求 Node.js 24+。`npm test` 自动发现 `test/` 下所有 `*.test.mjs`，浏览器测试单独运行。
 
-`extension/manifest.json` 的版本号为唯一来源，发版只修改这里；运行 `npm run sync` 或 `npm run build` 后提交同步的 `package.json` 与 `package-lock.json`。域名权限统一维护在 `src/search-hosts.mjs`，布局尺寸统一维护在 `src/layout-constants.mjs`，构建时同步 manifest 与 CSS 生成区。状态条与弹窗共用 `uiLocale`，切换语言后即时更新。
+`extension/manifest.json` 的版本号为唯一来源，发版只修改这里；运行 `npm run sync` 或 `npm run build` 后提交同步的 `package.json` 与 `package-lock.json`。域名权限统一维护在 `src/search-hosts.mjs`，布局尺寸统一维护在 `src/layout-constants.mjs`，构建时同步 manifest 与 CSS 生成区。状态条与弹窗共用 `uiLocale`，切换语言后即时更新。Chrome 网上应用店的中英文名称/简介走 `extension/_locales/`（`en`、`zh_CN`）与 `default_locale`，与弹窗内自建文案相互独立。
 
 PR 与推送通过 GitHub Actions 执行 lint、单元测试、构建和生成文件一致性检查。浏览器及真实页面检查可在 Actions 手动运行时勾选。
 

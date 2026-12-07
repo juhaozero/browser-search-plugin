@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "SearchLayout",
+    "description": "Extension name shown in Chrome Web Store and chrome://extensions"
+  },
+  "extDescription": {
+    "message": "Cleaner single- and dual-column layouts for Google, Bing, DuckDuckGo, and Baidu search, with optional auto-paging.",
+    "description": "Extension description shown in Chrome Web Store and chrome://extensions"
+  },
+  "actionTitle": {
+    "message": "SearchLayout",
+    "description": "Default toolbar icon tooltip before the service worker sets the current layout mode"
+  }
+}
