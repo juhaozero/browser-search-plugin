@@ -46,11 +46,13 @@ test("boot 与即时设置共用偏好校验，非法列模式安全回退", asy
     const boot = await bootSearchPage(document, "https://www.google.com/search?q=test", {}, {
       prefsStore: { load: async () => raw }, attachScroll: false, watchDom: false,
     });
-    assert.equal(document.getElementById("bsp-results").dataset.mode, DEFAULT_PREFS.columnMode);
+    // 默认是 auto：测试文档没有视口宽度，按窄屏落单列居中
+    assert.equal(document.getElementById("bsp-results").dataset.mode, "single-center");
     assert.equal(boot.session.autoPage, true);
     boot.applyPrefs({ columnMode: "double", autoPage: false });
     boot.applyPrefs({ columnMode: "unknown", autoPage: "no" });
-    assert.equal(document.getElementById("bsp-results").dataset.mode, DEFAULT_PREFS.columnMode);
+    // 默认是 auto：测试文档没有视口宽度，按窄屏落单列居中
+    assert.equal(document.getElementById("bsp-results").dataset.mode, "single-center");
     assert.equal(boot.pager.enabled, true);
     boot.dispose();
   }
@@ -94,16 +96,17 @@ test("locale storage 变更监听过滤无关事件并可解除", () => {
   assert.deepEqual(values, ["zh", "en"]);
 });
 
-test("默认偏好是单列居中、自动翻页开", () => {
+test("默认偏好是自动列模式、自动翻页开", () => {
   assert.deepEqual(normalizePrefs({}), DEFAULT_PREFS);
   assert.deepEqual(DEFAULT_PREFS, {
-    columnMode: "single-center",
+    columnMode: "auto",
     autoPage: true,
     cardDensity: "comfortable", maxColumnWidth: 0,
     googleSidebar: true, bingSidebar: false, showAI: true, adsMode: "original",
     pagesPerBatch: 10, nearBottomPx: 800, autoContinue: false,
     resultOpenMode: "original", pinRelated: false, emphasizeSite: false, dimVisited: false,
     collapsePaa: false, collapseVideos: false, collapseSnippets: false,
+    blockedDomains: [],
   });
   assert.equal("highlight" in normalizePrefs({ highlight: true }), false);
 });
@@ -164,6 +167,36 @@ test("弹窗改偏好后已打开结果页马上重排并尊重开关", async ()
   boot.dispose();
 });
 
+test("自动列模式按视口宽度落列，并在窗口缩放后重新解析", async () => {
+  const store = createMemoryPrefsStore({ columnMode: "auto" });
+  const { document } = parseHTML(googlePage("chrome"));
+  const view = new EventTarget();
+  let width = 1440;
+  Object.defineProperty(view, "innerWidth", { get: () => width, configurable: true });
+  Object.defineProperty(document, "defaultView", { value: view, configurable: true });
+
+  const boot = await bootSearchPage(document, "https://www.google.com/search?q=chrome", {}, {
+    prefsStore: store, attachScroll: false, watchDom: false,
+  });
+  const box = document.getElementById("bsp-results");
+  assert.equal(box.dataset.mode, "double");
+  assert.equal(document.documentElement.dataset.bspColumnMode, "double");
+  assert.equal((await store.load()).columnMode, "auto");
+
+  width = 900;
+  view.dispatchEvent(new Event("resize"));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(box.dataset.mode, "single-center");
+  assert.equal(document.documentElement.dataset.bspColumnMode, "single-center");
+  assert.equal((await store.load()).columnMode, "auto");
+
+  width = 1600;
+  view.dispatchEvent(new Event("resize"));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(box.dataset.mode, "double");
+  boot.dispose();
+});
+
 test("谷歌和必应共用同一套偏好", async () => {
   const store = createMemoryPrefsStore({ columnMode: "single", autoPage: true });
   const google = parseHTML(googlePage("chrome")).document;
@@ -181,7 +214,7 @@ test("弹窗可切换列模式和自动翻页，并显示翻页参数", async ()
   const store = createMemoryPrefsStore();
   const { document } = parseHTML(popupHtml());
   const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
-  assert.equal(document.querySelector("input[name='columnMode'][value='single-center']").checked, true);
+  assert.equal(document.querySelector("input[name='columnMode'][value='auto']").checked, true);
   assert.equal(document.querySelector("input[name='autoPage']").checked, true);
   assertNoNode(document.querySelector("input[name='highlight']"));
   assert.equal(document.querySelector("input[name='pagesPerBatch']").value, "10");

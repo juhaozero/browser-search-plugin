@@ -1,14 +1,15 @@
 import { createLocaleStore, t } from "./i18n.mjs";
 import { createChromePrefsStore, DEFAULT_PREFS, normalizePrefs } from "./preferences.mjs";
 
-/** Popup order: original → single → single-center → double */
-export const COLUMN_MENU_MODES = ["original", "single", "single-center", "double"];
+/** Popup order: auto → original → single → single-center → double */
+export const COLUMN_MENU_MODES = ["auto", "original", "single", "single-center", "double"];
 
 export const GITHUB_REPO_URL = "https://github.com/juhaozero/browser-search-plugin/";
 export const GITHUB_MENU_ID = "bsp-open-github";
 const SEPARATOR_MENU_ID = "bsp-layout-separator";
 
 const MODE_LABEL = {
+  auto: "modeAuto",
   original: "modeOriginal",
   single: "modeSingle",
   "single-center": "modeSingleCenter",

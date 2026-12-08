@@ -66,6 +66,24 @@
 
           <div class="bsp-mode-grid" role="radiogroup" aria-labelledby="bsp-layout-title">
             <label class="bsp-mode">
+              <input type="radio" name="columnMode" value="auto">
+              <span class="bsp-mode-card">
+                <span class="bsp-mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 28" width="40" height="28" fill="none">
+                    <rect x="2" y="3" width="36" height="22" rx="4" fill="currentColor" opacity=".1"/>
+                    <rect x="5.5" y="6.5" width="13" height="15" rx="2.5" fill="currentColor" opacity=".5"/>
+                    <rect x="21.5" y="6.5" width="13" height="15" rx="2.5" fill="currentColor" opacity=".28"/>
+                    <path d="M20 9v10" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2" opacity=".65"/>
+                  </svg>
+                </span>
+                <span class="bsp-mode-text">
+                  <span class="bsp-mode-title" data-i18n="modeAuto">Auto</span>
+                  <span class="bsp-mode-desc" data-i18n="modeAutoDesc">Dual on wide screens</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="bsp-mode">
               <input type="radio" name="columnMode" value="original">
               <span class="bsp-mode-card">
                 <span class="bsp-mode-icon" aria-hidden="true">
@@ -160,12 +178,12 @@
             </label>
           </section>
           <section class="bsp-section" id="bsp-domain-controls" aria-labelledby="bsp-domains-title">
-            <div class="bsp-section-head"><h2 id="bsp-domains-title" data-i18n="domainTitle">Hide domains on this page</h2></div>
-            <fieldset disabled>
+            <div class="bsp-section-head"><h2 id="bsp-domains-title" data-i18n="domainTitle">Blocked domains</h2></div>
+            <fieldset>
               <label class="bsp-domain-label"><span data-i18n="domainLabel">Domains (including subdomains)</span>
                 <input type="text" name="pageDomains" autocomplete="off" spellcheck="false" aria-describedby="bsp-domain-help bsp-domain-error">
               </label>
-              <p class="bsp-field-hint" id="bsp-domain-help" data-i18n="domainHelp">Separate domains with spaces or commas. Page only; clears on reload.</p>
+              <p class="bsp-field-hint" id="bsp-domain-help" data-i18n="domainHelp">Separate with spaces or commas, e.g. pinterest.com, zhihu.com. Applies to every search page and stays after reload.</p>
               <div class="bsp-domain-actions">
                 <button type="button" data-domain-apply data-i18n="domainApply">Apply</button>
                 <button type="button" data-domain-clear data-i18n="domainClear">Restore all</button>

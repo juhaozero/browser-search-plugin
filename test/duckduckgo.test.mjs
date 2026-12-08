@@ -62,7 +62,8 @@ test("DuckDuckGo 原地切换布局，保留原生节点并复用本页域名过
     assert.equal(document.documentElement.dataset.bspColumnMode, mode === "original" ? undefined : mode);
     assert.deepEqual([...list.children], children);
   }
-  assert.deepEqual(boot.pageDomains.set("example.com"), { ok: true, domains: ["example.com"], count: 1 });
+  boot.applyPrefs({ blockedDomains: ["example.com"] });
+  assert.deepEqual(boot.pageDomains.get(), { ok: true, domains: ["example.com"], count: 1 });
   assert.equal(document.getElementById("first").dataset.bspDomainHidden, "true");
   assert.equal(document.getElementById("ad").dataset.bspDomainHidden, undefined);
   boot.dispose();

@@ -1,4 +1,5 @@
 import { DUCKDUCKGO_HOST } from "./search-hosts.mjs";
+import { resolveColumnMode } from "./preferences.mjs";
 
 const RESULTS_LIST = "ol.react-results--main";
 const ORGANIC_ITEM = 'li[data-layout="organic"]';
@@ -23,7 +24,7 @@ export function duckDuckGoTitleLink(item) {
 }
 
 export function createDuckDuckGoSession(document, prefs) {
-  let columnMode = prefs.columnMode ?? "single-center";
+  let columnMode = resolveColumnMode(prefs.columnMode ?? "single-center", document?.defaultView?.innerWidth);
   let autoPage = prefs.autoPage ?? true;
   let appendedPages = 0;
   const duplicates = new Map();
@@ -110,7 +111,7 @@ export function createDuckDuckGoSession(document, prefs) {
     isAtEnd,
     loadNext,
     apply(next) {
-      if (next.columnMode) columnMode = next.columnMode;
+      if (next.columnMode) columnMode = resolveColumnMode(next.columnMode, document?.defaultView?.innerWidth);
       if (typeof next.autoPage === "boolean") autoPage = next.autoPage;
     },
     // The stylesheet lays out native list items in place, including newly rendered batches.

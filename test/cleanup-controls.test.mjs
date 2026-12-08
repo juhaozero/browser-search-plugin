@@ -7,55 +7,52 @@ import { createLocaleStore } from "../src/i18n.mjs";
 import { mountPopup } from "../src/popup.mjs";
 import { bootSearchPage } from "../src/boot.mjs";
 import { matchesDomain, parseDomains } from "../src/domain-filter.mjs";
-import { createPageDomainsClient } from "../src/popup-domains.mjs";
 
-test("高级中的域名规则通过当前页消息应用，重开弹窗读回，不进入偏好存储", async () => {
-  let domains = [];
-  let failNextSet = true;
+test("屏蔽域名写进偏好存储，重开弹窗仍在，非法输入不清空列表且保存失败可重试", async () => {
   const store = createMemoryPrefsStore();
-  const sent = [];
-  const client = createPageDomainsClient({
-    query: async () => [{ id: 17 }],
-    sendMessage: async (id, message, options) => {
-      assert.equal(id, 17);
-      assert.equal(options.frameId, 0);
-      sent.push(message);
-      if (message.action === "set") {
-        if (failNextSet) {
-          failNextSet = false;
-          throw new Error("Temporary failure");
-        }
-        domains = parseDomains(message.value);
-      }
-      return { ok: true, domains, count: domains.length };
-    },
-  });
-  const open = async () => {
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  const open = async (prefsStore = store) => {
     const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
-    await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore(), pageDomainsClient: client });
+    await mountPopup(document, { prefsStore, localeStore: createLocaleStore() });
     return document;
   };
-  let document = await open();
+
+  // 保存失败：报错但不清空输入，用户可以再点一次
+  const failing = {
+    load: () => store.load(),
+    save: async () => { throw new Error("Temporary failure"); },
+  };
+  let document = await open(failing);
   document.querySelector('[name="pageDomains"]').value = "zhihu.com";
   document.querySelector('[data-domain-apply]').click();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(domains, []);
-  assert.equal(document.querySelector("#bsp-domain-controls fieldset").disabled, false);
+  await tick();
   assert.match(document.querySelector("#bsp-domain-error").textContent, /Try again/);
-  document.querySelector('[data-domain-apply]').click();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(domains.includes("zhihu.com"));
-  assert.deepEqual(await store.load(), DEFAULT_PREFS);
+  assert.equal(document.querySelector("#bsp-domain-controls fieldset").disabled, false);
+  assert.deepEqual((await store.load()).blockedDomains, []);
+
+  // 真正保存：写入偏好存储
   document = await open();
-  assert.match(document.querySelector('[name="pageDomains"]').value, /zhihu.com/);
-  const before = sent.length;
+  document.querySelector('[name="pageDomains"]').value = "Pinterest.COM，zhihu.com";
+  document.querySelector('[data-domain-apply]').click();
+  await tick();
+  assert.deepEqual((await store.load()).blockedDomains, ["pinterest.com", "zhihu.com"]);
+  assert.match(document.querySelector("#bsp-domain-error").textContent, /Blocking 2 domains/);
+
+  // 重开弹窗：列表还在（这就是"刷新后仍然保留"）
+  document = await open();
+  assert.equal(document.querySelector('[name="pageDomains"]').value, "pinterest.com, zhihu.com");
+
+  // 非法输入：只标红，不动已有列表
   document.querySelector('[name="pageDomains"]').value = "*.com";
   document.querySelector('[data-domain-apply]').click();
-  assert.equal(sent.length, before);
-  assert.equal(document.querySelector('[name="pageDomains"]').getAttribute('aria-invalid'), 'true');
+  await tick();
+  assert.equal(document.querySelector('[name="pageDomains"]').getAttribute("aria-invalid"), "true");
+  assert.deepEqual((await store.load()).blockedDomains, ["pinterest.com", "zhihu.com"]);
+
+  // 清空
   document.querySelector('[data-domain-clear]').click();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(domains, []);
+  await tick();
+  assert.deepEqual((await store.load()).blockedDomains, []);
 });
 
 test("预设调整外观并保留独立的翻页、布局和导航偏好，高级默认关闭", async () => {
@@ -136,10 +133,11 @@ for (const engine of ["google", "bing"]) {
     const { document } = parseHTML(`<html><body>${page(card("www.zhihu.com", "hidden") + card("notzhihu.com", "kept"))}</body></html>`);
     const boot = await bootSearchPage(document, base, {}, { prefs: { autoPage: true }, attachScroll: false, watchDom: false });
     assert.equal(document.querySelector("#bsp-domain-filter"), null);
-    boot.pageDomains.set("zhihu.com");
+    boot.applyPrefs({ blockedDomains: ["zhihu.com"] });
     assert.equal(document.querySelector("#hidden").dataset.bspDomainHidden, "true");
     assert.equal(document.querySelector("#kept").hasAttribute("data-bsp-domain-hidden"), false);
-    assert.equal(boot.pageDomains.set("*.com").ok, false);
+    // 坏条目被丢弃，合法条目照旧生效（一条坏数据不该清空整份列表）
+    boot.applyPrefs({ blockedDomains: ["*.com", "https://bad.test/x", "zhihu.com"] });
     assert.equal(document.querySelector("#hidden").dataset.bspDomainHidden, "true");
     const target = engine === "google" ? "https://www.google.com/url?q=https%3A%2F%2Fzhihu.com%2Fnew" : `https://www.bing.com/ck/a?u=a1${Buffer.from("https://zhihu.com/new").toString("base64url")}`;
     const next = parseHTML(page(card("zhihu.com", "late"))).document;
@@ -147,7 +145,7 @@ for (const engine of ["google", "bing"]) {
     boot.session.ingest(next);
     boot.applyPrefs({ autoPage: false, columnMode: "original" });
     assert.equal(document.querySelector("#late").dataset.bspDomainHidden, "true");
-    boot.pageDomains.set("");
+    boot.applyPrefs({ blockedDomains: [] });
     assert.equal(document.querySelector("[data-bsp-domain-hidden]"), null);
     boot.dispose();
     assert.equal(document.querySelector("#bsp-domain-filter"), null);

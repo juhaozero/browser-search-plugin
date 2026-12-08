@@ -130,7 +130,9 @@ export function createAutoPager(options) {
   return api;
 
   function retry() {
-    if (disposed || !enabled || !session.autoPage || busy || stopped) return Promise.resolve({ fetched: false });
+    if (disposed || !enabled || !session.autoPage || busy) return Promise.resolve({ fetched: false });
+    // 「加载失败」是用户主动重试，先把上一轮的停止标记清掉，否则重试按钮点了没反应
+    stopped = false;
     needLeaveBottom = false;
     return loadNext();
   }
@@ -175,6 +177,15 @@ export function createAutoPager(options) {
         if (result.added) options.onIngest?.();
         return result;
       });
+      // 抓回来的下一页一条都解析不出来（改版/风控/空结果页）：必须停下来，
+      // 否则下一轮 check 会拿同一个 URL 反复重取，静默烧网络和 CPU。
+      // 原生「加载更多」按钮点了没新结果不算失败，交给它自己的 stopped 语义。
+      if (next && !result.added && !result.stopped) {
+        stopped = true;
+        needLeaveBottom = true;
+        showTip("failed");
+        return { fetched: false, failed: true, stopped: true };
+      }
       if (result.added > 0 && nextDocument) {
         currentUrl = next;
         currentDocument = nextDocument;

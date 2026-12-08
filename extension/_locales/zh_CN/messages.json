@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "纵览",
+    "message": "纵览 SearchLayout · 谷歌必应双列布局",
     "description": "扩展在 Chrome 网上应用店和 chrome://extensions 中显示的名称"
   },
   "extDescription": {
-    "message": "把 Google、Bing、DuckDuckGo 和百度的搜索结果排成更易读的单列或双列布局，并支持自动翻页。",
+    "message": "谷歌、必应、百度、DuckDuckGo 的搜索结果变双列卡片：宽屏自动双列、窄屏单列，滚到底自动加载下一页，不收集数据。",
     "description": "扩展在 Chrome 网上应用店和 chrome://extensions 中显示的简介"
   },
   "actionTitle": {

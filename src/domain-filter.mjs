@@ -18,17 +18,22 @@ export function matchesDomain(host, domain) {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-// Rules exist only in this content-controller instance; never persisted.
+/**
+ * 屏蔽列表来自偏好（storage.sync），本文件只负责把它落到当前页面的结果节点上。
+ * 这样刷新、换标签页、换设备都会沿用同一份列表，不需要页面级暂存。
+ */
 export function createDomainFilter(document, session, getDestination) {
   let domains = [];
   const hidden = new Map();
-  return { refresh, dispose, get: () => ({ ok: true, domains: [...domains], count: hidden.size }), set };
+  return { refresh, dispose, get, apply };
 
-  function set(value) {
-    const next = typeof value === "string" ? parseDomains(value) : null;
-    if (!next) return { ok: false, error: "invalid" };
-    domains = next;
+  /** 偏好变化时由 refresh 之前的调用方推入（已在 preferences 里校验过） */
+  function apply(list) {
+    domains = Array.isArray(list) ? list : [];
     refresh();
+  }
+
+  function get() {
     return { ok: true, domains: [...domains], count: hidden.size };
   }
 

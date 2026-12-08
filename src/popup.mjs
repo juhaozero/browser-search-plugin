@@ -1,6 +1,6 @@
 import { applyLocale, createLocaleStore, DEFAULT_LOCALE, normalizeLocale, t } from "./i18n.mjs";
 import { DEFAULT_PREFS, PREF_PRESETS, applyPreset, createChromePrefsStore, normalizePrefs } from "./preferences.mjs";
-import { createPageDomainsClient, mountPopupDomains } from "./popup-domains.mjs";
+import { mountPopupDomains } from "./popup-domains.mjs";
 import { finishOnboarding, hasPendingOnboarding } from "./onboarding.mjs";
 
 /**
@@ -29,18 +29,26 @@ export async function mountPopup(document, deps = {}) {
   if (!form) throw new Error("弹窗缺少表单");
   const saveError = document.getElementById("bsp-prefs-save-error");
   let domains;
+  // 屏蔽域名是输入框即时录入的，readForm 读不到它，单独持有避免被其他开关的保存覆盖掉
+  let blockedDomains = prefs.blockedDomains ?? [];
   let pendingSave = Promise.resolve();
   let saveGeneration = 0;
 
   async function showSettings() {
     if (guide) guide.hidden = true;
     form.hidden = false;
-    domains = await mountPopupDomains(document, deps.pageDomainsClient
-      ?? (api?.tabs ? createPageDomainsClient(api.tabs) : async () => null));
+    domains = await mountPopupDomains(document, {
+      getDomains: () => blockedDomains,
+      saveDomains: async list => {
+        blockedDomains = list;
+        const saved = await commit();
+        return saved.blockedDomains;
+      },
+    });
   }
 
   async function commit() {
-    const next = readForm(document);
+    const next = { ...readForm(document), blockedDomains };
     const generation = ++saveGeneration;
     const save = pendingSave.then(() => store.save(next));
     pendingSave = save.catch(() => {});
@@ -48,6 +56,7 @@ export async function mountPopup(document, deps = {}) {
       const saved = await save;
       if (generation === saveGeneration) {
         if (saveError) saveError.hidden = true;
+        blockedDomains = saved.blockedDomains ?? blockedDomains;
         paint(document, saved);
       }
       return saved;
@@ -175,7 +184,8 @@ export function readForm(document) {
   const column = [...document.querySelectorAll("input[name='columnMode']")].find((input) => input.checked);
   const next = { ...DEFAULT_PREFS, columnMode: column?.value ?? DEFAULT_PREFS.columnMode };
   for (const [name, fallback] of Object.entries(DEFAULT_PREFS)) {
-    if (name === "columnMode") continue;
+    // columnMode 是单选组，blockedDomains 由域名编辑器单独写入，都不从通用字段读
+    if (name === "columnMode" || name === "blockedDomains") continue;
     const input = document.querySelector(`[name='${name}']`);
     if (!input) continue;
     next[name] = typeof fallback === "boolean" ? Boolean(input.checked)

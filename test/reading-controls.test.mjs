@@ -28,7 +28,7 @@ test("真实弹窗控件完整读写四组偏好，语言切换不重置选项",
     googleSidebar: false, bingSidebar: true, showAI: false, adsMode: "collapse",
     pagesPerBatch: 3, nearBottomPx: 1200, autoContinue: true };
   for (const [key, value] of Object.entries(selected)) {
-    if (key === "columnMode") continue;
+    if (key === "columnMode" || key === "blockedDomains") continue;
     const input = document.querySelector(`[name='${key}']`);
     if (typeof value === "boolean") input.checked = value;
     else if (input.tagName === "SELECT") {

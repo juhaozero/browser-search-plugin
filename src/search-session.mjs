@@ -2,6 +2,7 @@ import { GOOGLE_HOSTS, BING_HOSTS, isBaiduSearchPath } from "./search-hosts.mjs"
 import { isSpecialResult, resultBlocks } from "./result-blocks.mjs";
 import { BAIDU_OVERVIEW, BING_OVERVIEW, GOOGLE_OVERVIEW } from "./ai-overview.mjs";
 import { createDuckDuckGoSession, duckDuckGoTitleLink, isDuckDuckGoWeb } from "./duckduckgo.mjs";
+import { resolveColumnMode } from "./preferences.mjs";
 
 const PAGE_SIZE = 10;
 
@@ -89,7 +90,7 @@ export function createSearchSession(document, url, prefs) {
   const engine = detectEngine(url);
   if (!engine) throw new Error("不是桌面版网页搜索");
   const state = {
-    columnMode: prefs.columnMode ?? "single-center",
+    columnMode: resolveColumnMode(prefs.columnMode ?? "single-center", document?.defaultView?.innerWidth),
     autoPage: prefs.autoPage ?? true,
   };
   /** @type {WeakMap<Element, Comment>} */
@@ -140,7 +141,7 @@ export function createSearchSession(document, url, prefs) {
       return { added, stopped: false };
     },
     apply(next) {
-      if (next.columnMode) state.columnMode = next.columnMode;
+      if (next.columnMode) state.columnMode = resolveColumnMode(next.columnMode, document?.defaultView?.innerWidth);
       if (typeof next.autoPage === "boolean") state.autoPage = next.autoPage;
       layout();
     },

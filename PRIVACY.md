@@ -46,7 +46,7 @@ On matching Google, Bing, DuckDuckGo, and Baidu **desktop web search result page
 - Optionally change visited-link colors with CSS `:visited`. The browser manages visited status. With this preference enabled, the Extension can also mark matching titles after a Bing title click or after it successfully creates a new or background tab. The destination URL stays in the current page session’s memory and is cleared on reload or session teardown. The Extension does not read browsing history, write these records to storage, or confirm that the destination loaded
 - Show or hide sidebar / AI containers, and locally fold or dim explicitly marked advertising areas without deleting organic results
 - Fold recognized People Also Ask, video carousels and featured snippets in the local DOM, retaining the original nodes and allowing expansion
-- Hide organic results whose destination domains match rules you enter under Advanced in the popup, including subdomains and newly appended results. These rules and hidden counts are exchanged locally between the popup and the active search tab and remain in memory only, are never saved to Chrome storage or synced, and clear on reload, search navigation or session teardown. Domain filtering and block folding make no additional network requests and do not block the engine's own requests
+- Hide organic results whose destination domains match rules you enter under Advanced in the popup, including subdomains and newly appended results. The domain list is stored with your other preferences in chrome.storage.sync (at most 200 hostnames, validated on save) and may therefore sync across your own devices through your Chrome account when Chrome sync is on; it is never sent to any third-party server. Domain filtering and block folding make no additional network requests and do not block the engine's own requests
 - Optionally load more results in your browser through a same-origin request with your existing session cookies on Google, Bing, and Baidu, or through DuckDuckGo’s native More Results button
 
 This processing happens locally in your browser to provide the Extension’s features. Search queries, result titles/snippets/URLs, and page HTML are **not** uploaded to a developer-operated server by the Extension.
@@ -146,7 +146,7 @@ Questions about this Privacy Policy or the Extension:
 - **不**向开发者自有服务器上传你的搜索词、浏览历史或页面内容。
 - 偏好设置保存在 `chrome.storage`；若开启 Chrome 同步，可能随你的 Chrome 账号同步到其他设备。
 - 首次引导的待完成或已完成状态仅保存在 `chrome.storage.local`。「一键开启双列并预览」会保存双列偏好，并打开关键词为「Chrome extensions」的 Bing 示例搜索。「跳过」仅记录本地完成状态。引导状态不参与同步。
-- 预设和特殊模块折叠开关属于上述偏好；「大家还在问」、视频轮播和精选摘要仅本地折叠，可展开。本页域名隐藏在弹窗「高级」中管理，规则和隐藏数量仅在内存保留，通过弹窗与当前搜索页之间的本地消息读写，刷新、搜索导航或会话释放后清除，不保存、不同步、不上传。过滤与折叠不新增网络请求，也不阻止搜索引擎自身加载。
+- 预设和特殊模块折叠开关属于上述偏好；「大家还在问」、视频轮播和精选摘要仅本地折叠，可展开。屏蔽域名同样属于上述偏好，保存在 `chrome.storage.sync`（最多 200 条合法主机名），开启 Chrome 同步时可能同步到你自己的其他设备，不上传到任何第三方服务；弹窗与搜索页读取同一份偏好。过滤与折叠不新增网络请求，也不阻止搜索引擎自身加载。
 - 仅在匹配的搜索结果页本地读取/改写结果条目，并可能在浏览器内请求下一页结果以拼接显示。
 - 可选固定相关搜索与显示站点徽标。开启站点徽标后，原生图标不可用时，浏览器可能直接向目标站发起 HTTPS `/favicon.ico` 请求，请求不带来源页地址。图片无法加载时显示域名首字母。按偏好打开结果时，目标地址传给扩展后台用于创建标签。
 - 已访问弱化使用 CSS。点击 Bing 结果标题，或扩展成功创建新标签／后台标签后，可在当前结果页标记相同目标的标题。目标地址仅保留在当前页会话内存中，刷新或会话释放后清除。扩展不读取浏览历史、不写入这些记录，也不确认目标页面是否加载成功。

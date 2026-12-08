@@ -102,17 +102,20 @@ function createApi(initial = {}) {
   };
 }
 
-test("menu ids map to the four column modes in popup order", () => {
-  assert.deepEqual(COLUMN_MENU_MODES, ["original", "single", "single-center", "double"]);
+test("menu ids map to the column modes in popup order", () => {
+  assert.deepEqual(COLUMN_MENU_MODES, ["auto", "original", "single", "single-center", "double"]);
   assert.equal(menuIdForColumnMode("double"), "bsp-column-double");
+  assert.equal(menuIdForColumnMode("auto"), "bsp-column-auto");
   assert.equal(columnModeFromMenuId("bsp-column-single-center"), "single-center");
+  assert.equal(columnModeFromMenuId("bsp-column-auto"), "auto");
   assert.equal(columnModeFromMenuId("other"), null);
 });
 
 test("action title follows uiLocale and current mode", () => {
   assert.equal(actionTitleFor("en", "double"), "SearchLayout · Dual");
   assert.equal(actionTitleFor("zh", "single-center"), "SearchLayout · 单列居中");
-  assert.equal(actionTitleFor("en", "nope"), "SearchLayout · Centered");
+  assert.equal(actionTitleFor("zh", "auto"), "SearchLayout · 自动");
+  assert.equal(actionTitleFor("en", "nope"), "SearchLayout · Auto");
 });
 
 test("refresh builds radio action menus and sets the hover title", async () => {
@@ -128,6 +131,7 @@ test("refresh builds radio action menus and sets the hover title", async () => {
   assert.equal(result.mode, "single");
   assert.equal(getTitle(), "SearchLayout · 单列");
   assert.deepEqual(menus.map((item) => [item.id, item.title, item.checked, item.type, item.contexts]), [
+    ["bsp-column-auto", "自动", false, "radio", ["action"]],
     ["bsp-column-original", "原始", false, "radio", ["action"]],
     ["bsp-column-single", "单列", true, "radio", ["action"]],
     ["bsp-column-single-center", "单列居中", false, "radio", ["action"]],
@@ -189,7 +193,7 @@ test("register wires install, storage changes, and clicks", async () => {
 
   for (const listener of listeners.installed) listener({ reason: "install" });
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(menus.length, 6);
+  assert.equal(menus.length, 7);
   assert.equal(menus.at(-1)?.id, GITHUB_MENU_ID);
 });
 

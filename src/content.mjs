@@ -50,7 +50,11 @@ async function start(reason = "boot") {
   const cancelSafety = armLayoutGateSafety(document);
   try {
     await waitForDocumentLoad(document);
-    await waitForResultsShell(document);
+    if (!await waitForResultsShell(document)) {
+      // 引擎改版时最常见的就是结果容器选择器失效：门控会放行，但扩展等于没装
+      reportDiagnostic(document, "no-results-shell",
+        "1.5 秒内没找到结果容器，搜索引擎可能改版，本页布局未生效。");
+    }
     if (!isExtensionContextValid()) {
       lifecycle.disposeAll();
       return;
@@ -59,6 +63,26 @@ async function start(reason = "boot") {
   } finally {
     endLayoutGate(document);
     cancelSafety();
+  }
+}
+
+/** 同一页面只提示一次，避免 SPA 反复导航刷屏 */
+const reportedDiagnostics = new Set();
+
+/**
+ * 静默失效的兜底出口：既写进 DOM 属性（方便用户截图反馈），也打一条带前缀的警告。
+ * 正常使用不会看到，只有引擎改版这类「什么都不发生」的故障才会出现。
+ */
+function reportDiagnostic(document, code, message) {
+  if (reportedDiagnostics.has(code)) return;
+  reportedDiagnostics.add(code);
+  try {
+    document.documentElement.dataset.bspDiagnostic = code;
+  } catch {
+    // ignore
+  }
+  if (typeof console !== "undefined" && typeof console.warn === "function") {
+    console.warn(`[SearchLayout] ${message}`);
   }
 }
 
@@ -80,6 +104,10 @@ function onSearchEntryChange() {
 
 /** @type {number | undefined} */
 let contextGuardTimer;
+/** @type {number | undefined} */
+let navigationTimer;
+/** @type {{ disconnect: () => void } | null} */
+let titleObserver = null;
 
 function installContextGuard(view) {
   if (!view || typeof view.setInterval !== "function") return;
@@ -87,6 +115,40 @@ function installContextGuard(view) {
     if (isExtensionContextValid()) return;
     disposeController();
   }, 1500);
+}
+
+/**
+ * 监听同文档搜索切换（Google/Bing 换筛选、点相关搜索）。
+ *
+ * 注意：内容脚本跑在隔离 JS 世界里，覆盖 history.pushState/replaceState 只能影响
+ * 本世界——页面调用的是它自己那份方法，所以那种写法永远不触发。改成三路触发：
+ * popstate（前进后退）、URL 键轮询、<title> 变化（换查询时标题必变）。
+ */
+function installNavigationWatch(view) {
+  currentPageKey = searchPageKey(location.href);
+  view.addEventListener("popstate", onPopState);
+  if (typeof view.setInterval === "function") {
+    navigationTimer = view.setInterval(onSearchEntryChange, NAVIGATION_POLL_MS);
+  }
+  const head = document.head;
+  if (!head || typeof MutationObserver !== "function") return;
+  // head 变动很频繁，合并到微任务里再比对，避免每个变异都算一遍 URL
+  titleObserver = new MutationObserver(scheduleSearchEntryCheck);
+  titleObserver.observe(head, { childList: true, subtree: true, characterData: true });
+}
+
+const NAVIGATION_POLL_MS = 1000;
+let entryCheckQueued = false;
+
+function scheduleSearchEntryCheck() {
+  if (entryCheckQueued) return;
+  entryCheckQueued = true;
+  const run = () => {
+    entryCheckQueued = false;
+    onSearchEntryChange();
+  };
+  if (typeof queueMicrotask === "function") queueMicrotask(run);
+  else void Promise.resolve().then(run);
 }
 
 function disposeController() {
@@ -106,30 +168,24 @@ function disposeController() {
     view.clearInterval(contextGuardTimer);
     contextGuardTimer = undefined;
   }
+  if (view && navigationTimer != null) {
+    view.clearInterval?.(navigationTimer);
+    navigationTimer = undefined;
+  }
+  try {
+    titleObserver?.disconnect();
+  } catch {
+    // ignore
+  }
+  titleObserver = null;
   try {
     view?.removeEventListener?.("popstate", onPopState);
     view?.navigation?.removeEventListener("currententrychange", onSearchEntryChange);
   } catch {
     // ignore
   }
-  try {
-    unwrapHistory(view);
-  } catch {
-    // ignore
-  }
   if (globalThis[GLOBAL_KEY]?.disposeAll === disposeController) {
     delete globalThis[GLOBAL_KEY];
-  }
-}
-
-/**
- * @param {Window | null | undefined} view
- */
-function unwrapHistory(view) {
-  if (!view?.history) return;
-  for (const method of ["pushState", "replaceState"]) {
-    const fn = view.history[method];
-    if (fn && fn.__bspOriginal) view.history[method] = fn.__bspOriginal;
   }
 }
 
@@ -144,32 +200,10 @@ if (typeof location !== "undefined" && typeof document !== "undefined" && locati
   const view = document.defaultView;
   if (view) {
     installContextGuard(view);
+    installNavigationWatch(view);
+    // DDG 与百度是站内 SPA，原生 navigation 事件能直接看到页面 JS 世界里的 history 更新
     if (view.navigation && (location.hostname === DUCKDUCKGO_HOST || BAIDU_HOSTS.includes(location.hostname))) {
-      // Native navigation events also see React's history updates from the page's JS world.
-      currentPageKey = searchPageKey(location.href);
       view.navigation.addEventListener("currententrychange", onSearchEntryChange);
-    } else {
-      view.addEventListener("popstate", onPopState);
-      const wrap = (method) => {
-        let original = view.history[method];
-        if (typeof original !== "function") return;
-        if (original.__bspOriginal) original = original.__bspOriginal;
-        function patched(...args) {
-          const beforeKey = searchPageKey(location.href);
-          const result = original.apply(this, args);
-          queueMicrotask(() => {
-            // 查询、分页或搜索类型变化时 reboot；追踪参数变化忽略
-            if (searchPageKey(location.href) === beforeKey) return;
-            globalThis[GLOBAL_KEY]?.onNavigate?.();
-          });
-          return result;
-        }
-        patched.__bspPatched = true;
-        patched.__bspOriginal = original;
-        view.history[method] = patched;
-      };
-      wrap("pushState");
-      wrap("replaceState");
     }
   }
 }

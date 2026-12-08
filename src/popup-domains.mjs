@@ -1,41 +1,42 @@
 import { parseDomains } from "./domain-filter.mjs";
 import { t } from "./i18n.mjs";
 
-export function createPageDomainsClient(tabs) {
-  // Bind this popup to the tab active when it opened, without reading its URL/history.
-  let target;
-  return async message => {
-    target ??= tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab?.id);
-    const tabId = await target;
-    if (tabId == null) throw new Error("No active tab");
-    return tabs.sendMessage(tabId, { type: "bsp-page-domains", ...message }, { frameId: 0 });
-  };
-}
-
-export async function mountPopupDomains(document, client) {
+/**
+ * 屏蔽域名存在偏好里（storage.sync），弹窗不需要连 tab 发消息：
+ * 保存后所有已打开的搜索页会通过 storage.onChanged 立即重排。
+ * 这也让非搜索页、以及扩展刚重载后的旧页面都能正常编辑。
+ */
+export async function mountPopupDomains(document, { getDomains, saveDomains } = {}) {
   const section = document.getElementById("bsp-domain-controls");
+  if (!section) return { render() {} };
   const input = section.querySelector("input");
   const fieldset = section.querySelector("fieldset");
   const status = section.querySelector("#bsp-domain-error");
-  let state = "domainUnavailable";
+  let state = "";
   let count = 0;
+
   function render() {
-    status.textContent = t(document.documentElement.dataset.locale, state).replace("{count}", String(count));
+    if (!status) return;
+    status.textContent = state ? t(document.documentElement.dataset.locale, state).replace("{count}", String(count)) : "";
   }
+
   async function apply(value = input.value) {
     if (fieldset.disabled) return;
-    if (!parseDomains(value)) {
+    const domains = parseDomains(value);
+    if (!domains) {
       input.setAttribute("aria-invalid", "true");
-      state = "domainInvalid"; render(); return;
+      state = "domainInvalid";
+      render();
+      return;
     }
     fieldset.disabled = true;
     try {
-      const result = await client({ action: "set", value });
-      if (!result?.ok) throw new Error("Filter unavailable");
-      input.value = result.domains.join(", ");
+      const saved = await saveDomains(domains);
+      const list = Array.isArray(saved) ? saved : domains;
+      input.value = list.join(", ");
       input.removeAttribute("aria-invalid");
-      count = result.count;
-      state = "domainCount";
+      count = list.length;
+      state = count ? "domainCount" : "";
     } catch {
       state = "domainApplyFailed";
     } finally {
@@ -43,6 +44,7 @@ export async function mountPopupDomains(document, client) {
       render();
     }
   }
+
   section.querySelector("[data-domain-apply]").addEventListener("click", () => { void apply(); });
   section.querySelector("[data-domain-clear]").addEventListener("click", () => { void apply(""); });
   input.addEventListener("keydown", event => {
@@ -50,14 +52,13 @@ export async function mountPopupDomains(document, client) {
     event.preventDefault();
     void apply();
   });
-  try {
-    const result = await client({ action: "get" });
-    if (!result?.ok) throw new Error("Filter unavailable");
-    input.value = result.domains.join(", ");
-    count = result.count;
-    state = "domainCount";
-    fieldset.disabled = false;
-  } catch { /* Keep controls disabled on unsupported pages or after extension reload. */ }
+
+  const saved = typeof getDomains === "function" ? await getDomains() : [];
+  const list = Array.isArray(saved) ? saved : [];
+  input.value = list.join(", ");
+  count = list.length;
+  state = count ? "domainCount" : "";
+  fieldset.disabled = false;
   render();
   return { render };
 }

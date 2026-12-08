@@ -1,5 +1,7 @@
+import { parseDomains } from "./domain-filter.mjs";
+
 export const DEFAULT_PREFS = {
-  columnMode: "single-center",
+  columnMode: "auto",
   autoPage: true,
   cardDensity: "comfortable",
   maxColumnWidth: 0,
@@ -17,7 +19,27 @@ export const DEFAULT_PREFS = {
   collapsePaa: false,
   collapseVideos: false,
   collapseSnippets: false,
+  blockedDomains: [],
 };
+
+/** storage.sync 单项 8KB 上限：域名列表按字符算，200 个足够且留足余量 */
+export const MAX_BLOCKED_DOMAINS = 200;
+
+/**
+ * 屏蔽域名跟着偏好走（storage.sync），读取时必须重新校验：
+ * 旧版本、手改 storage 或未来字段变化都可能塞进无效值。
+ * 逐个过滤而不是整串解析——一条坏数据不该把整份列表清空。
+ */
+function normalizeBlockedDomains(value) {
+  if (!Array.isArray(value)) return [];
+  const hosts = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const parsed = parseDomains(item);
+    if (parsed) hosts.push(...parsed);
+  }
+  return [...new Set(hosts)].slice(0, MAX_BLOCKED_DOMAINS);
+}
 
 // Presets control the appearance and visibility of search results.
 export const PREF_PRESETS = {
@@ -36,7 +58,29 @@ export function applyPreset(prefs, name) {
   return normalizePrefs({ ...normalizePrefs(prefs), ...PREF_PRESETS[name] });
 }
 
-const COLUMN_MODES = new Set(["original", "single", "single-center", "double"]);
+const COLUMN_MODES = new Set(["auto", "original", "single", "single-center", "double"]);
+
+/**
+ * auto 模式的阈值：视口达到该宽度才用双列。
+ * 1100 与单列外壳的最大宽度一致——比这更窄时两列会比单列还挤。
+ */
+export const AUTO_DOUBLE_MIN_WIDTH = 1100;
+
+/**
+ * 把存储里的列模式（可能是 auto）解析成本次渲染真正使用的模式。
+ * @param {unknown} columnMode
+ * @param {unknown} viewportWidth
+ * @returns {string}
+ */
+export function resolveColumnMode(columnMode, viewportWidth) {
+  if (columnMode === "auto") {
+    const width = Number(viewportWidth);
+    // 宽度拿不到时按窄屏处理：单列居中在任何宽度下都不会挤，双列在窄屏会废掉
+    return Number.isFinite(width) && width >= AUTO_DOUBLE_MIN_WIDTH ? "double" : "single-center";
+  }
+  // 未知值回落成显式模式，避免把 auto 继续传进只管具体列数的渲染层
+  return COLUMN_MODES.has(columnMode) ? columnMode : "single-center";
+}
 
 function numberPref(value, fallback, min, max) {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max
@@ -68,6 +112,7 @@ export function normalizePrefs(raw) {
     collapsePaa: typeof source.collapsePaa === "boolean" ? source.collapsePaa : false,
     collapseVideos: typeof source.collapseVideos === "boolean" ? source.collapseVideos : false,
     collapseSnippets: typeof source.collapseSnippets === "boolean" ? source.collapseSnippets : false,
+    blockedDomains: normalizeBlockedDomains(source.blockedDomains),
   };
 }
 

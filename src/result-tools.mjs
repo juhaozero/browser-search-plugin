@@ -56,13 +56,6 @@ export function createResultTools(document, url, session, sendMessage = message 
   const root = document.documentElement;
   const oldVisited = root.getAttribute("data-bsp-dim-visited");
   const domainFilter = createDomainFilter(document, session, resultDestination);
-  const runtime = typeof chrome !== "undefined" ? chrome.runtime : null;
-  function onDomainsMessage(message, sender, respond) {
-    if (disposed || message?.type !== "bsp-page-domains" || sender.id !== runtime?.id) return;
-    if (message.action === "get") respond(domainFilter.get());
-    else if (message.action === "set") respond(domainFilter.set(message.value));
-  }
-  runtime?.onMessage?.addListener(onDomainsMessage);
   document.addEventListener("click", onClick, true);
   if (session.engine === "bing") document.addEventListener("auxclick", onClick, true);
   return { refresh, dispose, domainFilter };
@@ -82,7 +75,7 @@ export function createResultTools(document, url, session, sendMessage = message 
     if (disposed) return;
     prefs = next;
     locale = nextLocale;
-    domainFilter.refresh();
+    domainFilter.apply(prefs.blockedDomains);
     root.setAttribute("data-bsp-dim-visited", String(prefs.dimVisited));
     const items = new Set(session.items);
     for (const [item, { badge }] of badges) {
@@ -236,7 +229,6 @@ export function createResultTools(document, url, session, sendMessage = message 
   function dispose() {
     disposed = true;
     domainFilter.dispose();
-    try { runtime?.onMessage?.removeListener(onDomainsMessage); } catch { /* Context invalidated. */ }
     document.removeEventListener("click", onClick, true);
     if (session.engine === "bing") document.removeEventListener("auxclick", onClick, true);
     for (const { badge } of badges.values()) badge.remove();

@@ -1,6 +1,6 @@
 import { createSearchSession, isDesktopWebSearch } from "./search-session.mjs";
 import { createAutoPager, fetchHtmlDocument } from "./auto-page.mjs";
-import { DEFAULT_PREFS, createChromePrefsStore, normalizePrefs } from "./preferences.mjs";
+import { DEFAULT_PREFS, createChromePrefsStore, normalizePrefs, resolveColumnMode } from "./preferences.mjs";
 import { createLocaleStore } from "./i18n.mjs";
 import { isExtensionContextValid } from "./content-lifecycle.mjs";
 import { endLayoutGate } from "./layout-gate.mjs";
@@ -35,7 +35,14 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
     deps.prefs ?? (store ? store.load() : DEFAULT_PREFS), localeStore.load(),
   ]);
   if (deps.isCurrent?.() === false) return null;
-  let prefs = normalizePrefs(rawPrefs);
+  const resolvedPrefs = (source) => ({
+    ...source,
+    columnMode: resolveColumnMode(source.columnMode, viewportWidth(document)),
+  });
+  let storedPrefs = normalizePrefs(rawPrefs);
+  // 存储值是 auto 时，真正渲染的列数取决于视口宽度；rawColumnMode 保留用户的选择，resize 时重算
+  let rawColumnMode = storedPrefs.columnMode;
+  let prefs = resolvedPrefs(storedPrefs);
   let locale = savedLocale;
   const appearance = createPageAppearance(document);
   appearance.apply(prefs, locale);
@@ -86,12 +93,17 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
 
   const applyPrefs = (next) => {
     if (disposed) return;
-    const normalized = normalizePrefs(next);
+    // 补丁式更新：只给局部字段的调用方（工具栏菜单换列数、单选开关）不该顺手清掉
+    // 屏蔽域名这类不相干的偏好
+    storedPrefs = normalizePrefs({ ...storedPrefs, ...next });
+    const normalized = storedPrefs;
+    rawColumnMode = normalized.columnMode;
+    const resolved = resolvedPrefs(normalized);
     watcher.runMuted(() => {
       clearCenteredLayout(document);
-      prefs = normalized;
+      prefs = resolved;
       appearance.apply(prefs, locale);
-      session.apply(normalized);
+      session.apply(resolved);
       resultTools.refresh(prefs, locale);
       pager.setEnabled(normalized.autoPage);
       pager.setPrefs(normalized);
@@ -115,6 +127,17 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
     resizeTimer = (globalThis.setTimeout ?? setTimeout)(() => {
       resizeTimer = 0;
       if (disposed) return;
+      // auto 模式下窗口宽度跨过阈值时要重新落列，否则回到窄屏仍是双列
+      const columnMode = resolveColumnMode(rawColumnMode, viewportWidth(document));
+      if (columnMode !== prefs.columnMode) {
+        watcher.runMuted(() => {
+          clearCenteredLayout(document);
+          prefs = { ...prefs, columnMode };
+          appearance.apply(prefs, locale);
+          session.apply({ columnMode });
+          markActive(document, session);
+        });
+      }
       realign(document, {});
       if (deps.attachScroll !== false) void pager.check();
     }, 120);
@@ -174,6 +197,17 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
     applyPrefs,
     dispose: disposeBoot,
   };
+}
+
+/**
+ * @param {Document} document
+ * @returns {number}
+ */
+function viewportWidth(document) {
+  const width = document?.defaultView?.innerWidth;
+  if (Number.isFinite(width) && width > 0) return width;
+  const fallback = document?.documentElement?.clientWidth;
+  return Number.isFinite(fallback) && fallback > 0 ? fallback : 0;
 }
 
 /**
