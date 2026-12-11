@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "SearchLayout · Résultats en deux colonnes",
+    "description": "Extension name shown in Chrome Web Store and chrome://extensions"
+  },
+  "extDescription": {
+    "message": "Deux colonnes pour Google, Bing, Baidu et DuckDuckGo, une colonne sur écran étroit, pagination auto. Aucune collecte de données.",
+    "description": "Extension description shown in Chrome Web Store and chrome://extensions"
+  },
+  "actionTitle": {
+    "message": "SearchLayout",
+    "description": "Default toolbar icon tooltip before the service worker sets the current layout mode"
+  }
+}

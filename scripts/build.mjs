@@ -12,7 +12,10 @@ await esbuild.build({
   entryNames: "[name]",
   format: "iife",
   platform: "browser",
-  target: "chrome120",
+  // Keep the bundle compatible with the manifest's minimum_chrome_version.
+  target: "chrome116",
+  minify: true,
+  legalComments: "none",
 });
 
 await cp("extension/manifest.json", "dist/manifest.json");

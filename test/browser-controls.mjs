@@ -97,10 +97,10 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
       assert.equal(await page.$eval("#controls-question", el => el.checkVisibility()), false);
       await page.click("#controls-paa summary");
       assert.equal(await page.$eval("#controls-question", el => el.checkVisibility()), true);
-      await page.evaluate(() => controlsBoot.pageDomains.set("example.com"));
+      await page.evaluate(() => controlsBoot.pageDomains.apply(["example.com"]));
       assert.equal(await page.$eval("#bsp-results > :first-child", el => getComputedStyle(el).display), "none");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
-      await page.evaluate(() => controlsBoot.pageDomains.set(""));
+      await page.evaluate(() => controlsBoot.pageDomains.apply([]));
       assert.equal(await page.$("[data-bsp-domain-hidden]"), null);
       assert.equal(await page.$("#bsp-domain-filter"), null);
       await page.evaluate(() => controlsBoot.dispose());
@@ -108,27 +108,62 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
     }
 
     const popupHtml = (await readFile("extension/popup.html", "utf8")).replace('<script src="popup.js"></script>', "");
-    await page.setViewport({ width: 360, height: 600 });
+    await page.setViewport({ width: 400, height: 600 });
     await page.setContent(popupHtml);
     await page.addStyleTag({ content: await readFile("extension/popup.css", "utf8") });
     await page.evaluate(() => {
       window.controlsStored = {};
-      window.controlsDomains = [];
-      window.chrome = { tabs: {
-        query: async () => [{ id: 42 }],
-        sendMessage: async (tabId, message) => {
-          if (tabId !== 42 || message.type !== "bsp-page-domains") throw new Error("Unexpected target");
-          if (message.action === "set") controlsDomains = message.value.split(/[, ]+/).filter(Boolean);
-          return { ok: true, domains: controlsDomains, count: controlsDomains.length };
+      window.chrome = {
+        runtime: {
+          id: "test-extension",
+          getManifest: () => ({ version: "1.0.7" }),
         },
-      }, storage: { sync: {
-        get: async key => ({ [key]: controlsStored[key] }),
-        set: async next => { Object.assign(controlsStored, next); },
-      } } };
+        tabs: {
+          query: async () => [{ id: 7 }],
+          sendMessage: async () => ({
+            supported: true,
+            host: "www.google.com",
+            engine: "google",
+            mode: "double",
+            ready: true,
+            active: true,
+            diagnostic: null,
+          }),
+        },
+        storage: {
+          sync: {
+            get: async key => ({ [key]: controlsStored[key] }),
+            set: async next => { Object.assign(controlsStored, next); },
+          },
+          local: {
+            get: async () => ({}),
+            set: async () => {},
+            remove: async () => {},
+          },
+          onChanged: { addListener() {}, removeListener() {} },
+        },
+      };
     });
     const popup = await esbuild.build({ entryPoints: ["src/popup.mjs"], bundle: true, write: false, format: "iife" });
     await page.addScriptTag({ content: popup.outputFiles[0].text });
     await page.waitForFunction(() => document.querySelector("[name='pagesPerBatch']").value === "10");
+    // 英文预设标签更长，允许换行，但不能溢出按钮或把弹窗顶过 600px
+    assert.deepEqual(
+      await page.$$eval(".bsp-preset-chips button", chips => chips.map(el => el.scrollHeight <= el.clientHeight + 1)),
+      [true, true, true],
+    );
+    assert.equal(await page.evaluate(() => document.body.getBoundingClientRect().height <= 600), true);
+    // 切换预设不应让弹窗尺寸跳动（预设徽标用 visibility 保留占位）
+    const popupSize = () => page.evaluate(() => [
+      document.body.getBoundingClientRect().width,
+      document.body.getBoundingClientRect().height,
+    ]);
+    const baseSize = await popupSize();
+    for (const preset of ["simple", "reading", "minimal", "simple"]) {
+      await page.click(`[data-preset="${preset}"]`);
+      await page.waitForFunction(name => document.querySelector(`[data-preset="${name}"]`).getAttribute("aria-pressed") === "true", {}, preset);
+      assert.deepEqual(await popupSize(), baseSize, preset);
+    }
     await page.click('[data-preset="minimal"]');
     await page.waitForFunction(() => controlsStored.prefs?.collapseSnippets === true);
     assert.equal(await page.$eval('[data-preset="minimal"]', el => el.getAttribute("aria-pressed")), "true");
@@ -136,12 +171,14 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
     await page.screenshot({ path: ".scratch/cleanup-presets-popup.png", fullPage: true });
     assert.equal(await page.$eval('[name="columnMode"]', el => el.checkVisibility()), true);
     assert.equal(await page.$eval('[name="pageDomains"]', el => el.checkVisibility()), false);
-    await page.click(".bsp-all-advanced > summary");
+    await page.click("#bsp-more > summary");
+    await page.click("#bsp-tab-domains");
     await page.type('[name="pageDomains"]', 'zhihu.com');
     await page.click('[data-domain-apply]');
-    await page.waitForFunction(() => controlsDomains.includes('zhihu.com'));
+    await page.waitForFunction(() => controlsStored.prefs?.blockedDomains?.includes("zhihu.com"));
     await page.click('[data-domain-clear]');
-    await page.waitForFunction(() => controlsDomains.length === 0);
+    await page.waitForFunction(() => controlsStored.prefs?.blockedDomains?.length === 0);
+    await page.click("#bsp-tab-appearance");
     await page.select("[name='cardDensity']", "compact");
     await page.evaluate(() => {
       const input = document.querySelector("[name='maxColumnWidth']");
@@ -152,10 +189,41 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
     assert.equal(await page.evaluate(() => controlsStored.prefs.cardDensity), "compact");
     await page.click("[data-locale='zh']");
     await page.waitForFunction(() => document.documentElement.lang === "zh-CN");
+    assert.equal(await page.$eval('[name="autoPage"]', el => Boolean(el.closest(".bsp-layout"))), true);
+    assert.equal(await page.$$eval("#bsp-tabs [role='tab']", tabs => tabs.length), 5);
+    await page.click("#bsp-tab-content");
+    assert.equal(await page.$eval("#bsp-panel-content", el => el.hidden), false);
+    assert.equal(await page.$eval("#bsp-domain-controls", el => el.hidden), true);
+    await page.focus("#bsp-tab-content");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.$eval("#bsp-tab-domains", el => el.getAttribute("aria-selected")), "true");
+    assert.equal(await page.$eval("#bsp-domain-controls", el => el.hidden), false);
     await page.evaluate(() => document.querySelectorAll("details").forEach(el => { el.open = true; }));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
     await mkdir(".scratch", { recursive: true });
     await page.screenshot({ path: ".scratch/reading-controls-popup.png", fullPage: true });
+
+    await page.click("#bsp-help-toggle");
+    await page.waitForFunction(() => !document.getElementById("bsp-help").hidden);
+    assert.equal(await page.$eval("#bsp-help-toggle", el => el.getAttribute("aria-expanded")), "true");
+    await page.click("#bsp-help-check");
+    await page.waitForFunction(() => document.getElementById("bsp-help-status").textContent.includes("布局已生效"));
+    assert.equal(await page.$eval("#bsp-help-copy", el => el.hidden), false);
+
+    assert.equal(await page.$eval("#bsp-restore-defaults", el => el.textContent), "恢复默认设置");
+    await page.click("#bsp-restore-defaults");
+    assert.equal(await page.$eval("#bsp-restore-defaults", el => el.textContent), "再次点击确认重置");
+    await page.click("#bsp-restore-defaults");
+    await page.waitForFunction(() => controlsStored.prefs?.pagesPerBatch === 10
+      && controlsStored.prefs?.blockedDomains?.length === 0
+      && controlsStored.prefs?.columnMode === "auto");
+    assert.equal(await page.$eval('[name="pageDomains"]', el => el.value), "");
+
+    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+    assert.equal(await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--bsp-bg").trim()), "#0f1622");
+    await page.screenshot({ path: ".scratch/reading-controls-popup-dark.png", fullPage: true });
+
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

@@ -48,16 +48,17 @@ export function waitForDocumentLoad(document, timeoutMs = SAFETY_MS) {
 
   return new Promise((resolve) => {
     let settled = false;
+    let timer = 0;
     const finish = () => {
       if (settled) return;
       settled = true;
       document.removeEventListener("DOMContentLoaded", finish);
+      // DOMContentLoaded 后清掉兜底计时器，避免它空跑到超时。
+      (globalThis.clearTimeout ?? clearTimeout)(timer);
       resolve();
     };
     document.addEventListener("DOMContentLoaded", finish, { once: true });
-    const timer = (globalThis.setTimeout ?? setTimeout)(finish, timeoutMs);
-    // linkedom 等环境可能没有 clearTimeout 绑定；忽略清理失败
-    void timer;
+    timer = (globalThis.setTimeout ?? setTimeout)(finish, timeoutMs);
   });
 }
 

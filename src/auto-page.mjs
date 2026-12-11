@@ -2,7 +2,7 @@ import { nextPageUrl } from "./search-session.mjs";
 import { DEFAULT_LOCALE, normalizeLocale, t } from "./i18n.mjs";
 import { DEFAULT_PREFS, normalizePrefs } from "./preferences.mjs";
 import { duckDuckGoResultsList } from "./duckduckgo.mjs";
-import { BING_HOSTS } from "./search-hosts.mjs";
+import { BAIDU_HOSTS, BING_HOSTS, GOOGLE_HOSTS } from "./search-hosts.mjs";
 
 const NEAR_BOTTOM_PX = DEFAULT_PREFS.nearBottomPx;
 
@@ -339,7 +339,44 @@ export async function fetchHtmlDocument(url, signal) {
   if (BING_HOSTS.includes(requested.hostname) && !matchesBingPage(document, requested, response.url)) {
     throw new Error("必应返回了其他分页，请重试");
   }
+  if (GOOGLE_HOSTS.includes(requested.hostname) && !matchesGooglePage(requested, response.url)) {
+    throw new Error("Google 返回了其他分页，请重试");
+  }
+  if (BAIDU_HOSTS.includes(requested.hostname) && !matchesBaiduPage(requested, response.url)) {
+    throw new Error("百度返回了其他分页，请重试");
+  }
   return document;
+}
+
+function matchesGooglePage(requested, responseUrl) {
+  if (!responseUrl) return true;
+  try {
+    const returned = new URL(responseUrl);
+    if (returned.protocol !== "https:" || !GOOGLE_HOSTS.includes(returned.hostname)) return false;
+    if (returned.pathname !== "/search") return false;
+    if (returned.searchParams.get("q") !== requested.searchParams.get("q")) return false;
+    const expected = Number(requested.searchParams.get("start") ?? 0);
+    const actual = Number(returned.searchParams.get("start") ?? 0);
+    return Number.isSafeInteger(expected) && expected >= 0 && actual === expected;
+  } catch {
+    return false;
+  }
+}
+
+function matchesBaiduPage(requested, responseUrl) {
+  if (!responseUrl) return true;
+  try {
+    const returned = new URL(responseUrl);
+    if (returned.protocol !== "https:" || !BAIDU_HOSTS.includes(returned.hostname)) return false;
+    if (returned.pathname !== "/s") return false;
+    const query = url => url.searchParams.get("wd") ?? url.searchParams.get("word");
+    if (query(returned) !== query(requested)) return false;
+    const expected = Number(requested.searchParams.get("pn") ?? 0);
+    const actual = Number(returned.searchParams.get("pn") ?? 0);
+    return Number.isSafeInteger(expected) && expected >= 0 && actual === expected;
+  } catch {
+    return false;
+  }
 }
 
 function matchesBingPage(document, requested, responseUrl) {

@@ -55,22 +55,41 @@ test("屏蔽域名写进偏好存储，重开弹窗仍在，非法输入不清�
   assert.deepEqual((await store.load()).blockedDomains, []);
 });
 
+test("屏蔽域名超过 200 条时明确提示而不是静默截断", async () => {
+  const store = createMemoryPrefsStore();
+  const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
+  await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
+  document.querySelector('[name="pageDomains"]').value =
+    Array.from({ length: 201 }, (_, index) => `site${index}.com`).join(" ");
+  document.querySelector("[data-domain-apply]").click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(document.querySelector("#bsp-domain-error").textContent, /Too many domains \(201\)/);
+  assert.deepEqual((await store.load()).blockedDomains, []);
+});
+
 test("预设调整外观并保留独立的翻页、布局和导航偏好，高级默认关闭", async () => {
   const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
   const paging = { autoPage: false, pagesPerBatch: 3, nearBottomPx: 250, autoContinue: true };
   const initial = { ...DEFAULT_PREFS, ...paging, columnMode: "double", resultOpenMode: "background" };
   const store = createMemoryPrefsStore(initial);
   const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
-  assert.equal(document.querySelector(".bsp-all-advanced").hasAttribute("open"), false);
   assert.deepEqual(
-    Array.from(document.querySelectorAll("#bsp-prefs > section"), section => section.getAttribute("aria-labelledby")),
-    ["bsp-presets-title", "bsp-layout-title"],
+    Array.from(document.querySelectorAll("#bsp-prefs > section, #bsp-prefs > details, #bsp-prefs > footer"),
+      el => el.id || [...el.classList].find(name => name.startsWith("bsp-") && name !== "bsp-section")),
+    ["bsp-preset-row", "bsp-layout", "bsp-more", "bsp-help", "bsp-footer"],
   );
-  assert.ok(document.querySelector("#bsp-clean-title").closest(".bsp-all-advanced"));
-  assert.ok(document.querySelector('[name="autoPage"]').closest(".bsp-all-advanced"));
-  assert.ok(document.querySelector('[name="pageDomains"]').closest(".bsp-all-advanced"));
+  assert.equal(document.getElementById("bsp-more").hasAttribute("open"), false);
+  assert.equal(document.getElementById("bsp-help").hidden, true);
+  assert.equal(document.getElementById("bsp-help-toggle").getAttribute("aria-expanded"), "false");
+  assert.ok(document.querySelector('[name="collapsePaa"]').closest("#bsp-panel-content"));
+  // 自动翻页移到布局卡片，不再留在「更多设置」里
+  assert.ok(document.querySelector('[name="autoPage"]').closest(".bsp-layout"));
+  assert.equal(document.querySelector('[name="autoPage"]').closest("#bsp-more"), null);
+  assert.ok(document.querySelector('[name="pageDomains"]').closest("#bsp-domain-controls"));
+  assert.equal(document.getElementById("bsp-domain-controls").hidden, true);
   const customPreset = document.getElementById("bsp-preset-custom");
   assert.equal(customPreset.hasAttribute("hidden"), false);
+  assert.equal(customPreset.classList.contains("is-invisible"), false);
   assert.equal(customPreset.textContent, "Custom");
   for (const name of Object.keys(PREF_PRESETS)) {
     document.querySelector(`[data-preset="${name}"]`).click();
@@ -79,7 +98,8 @@ test("预设调整外观并保留独立的翻页、布局和导航偏好，高�
     assert.deepEqual(current, applyPreset(initial, name));
     for (const [key, value] of Object.entries(paging)) assert.equal(current[key], value, `${name}: ${key}`);
     assert.equal(document.querySelector(`[data-preset="${name}"]`).getAttribute("aria-pressed"), "true");
-    assert.equal(customPreset.hasAttribute("hidden"), true);
+    // 徽标用 visibility 隐藏以保留占位，避免弹窗高度跳动
+    assert.equal(customPreset.classList.contains("is-invisible"), true);
     for (const columnMode of ["original", "single", "single-center", "double"]) {
       const saved = applyPreset({ ...initial, columnMode }, name);
       assert.equal(saved.columnMode, columnMode);
@@ -103,13 +123,13 @@ test("预设调整外观并保留独立的翻页、布局和导航偏好，高�
     await new Promise(resolve => setImmediate(resolve));
     assert.equal((await store.load())[name], false);
     assert.equal(minimalPreset.getAttribute("aria-pressed"), "false");
-    assert.equal(customPreset.hasAttribute("hidden"), false);
+    assert.equal(customPreset.classList.contains("is-invisible"), false);
     assert.equal(customPreset.textContent, "自定义");
 
     minimalPreset.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(minimalPreset.getAttribute("aria-pressed"), "true");
-    assert.equal(customPreset.hasAttribute("hidden"), true);
+    assert.equal(customPreset.classList.contains("is-invisible"), true);
   }
 });
 
@@ -144,7 +164,9 @@ for (const engine of ["google", "bing"]) {
     next.querySelector("a").setAttribute("href", target);
     boot.session.ingest(next);
     boot.applyPrefs({ autoPage: false, columnMode: "original" });
-    assert.equal(document.querySelector("#late").dataset.bspDomainHidden, "true");
+    const late = [...document.querySelectorAll("#rso .g, #rso .tF2Cxc, #b_results .b_algo")]
+      .find(element => element.textContent.includes("late"));
+    assert.equal(late.dataset.bspDomainHidden, "true");
     boot.applyPrefs({ blockedDomains: [] });
     assert.equal(document.querySelector("[data-bsp-domain-hidden]"), null);
     boot.dispose();

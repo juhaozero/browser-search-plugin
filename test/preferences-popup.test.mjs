@@ -40,6 +40,79 @@ test("弹窗按操作顺序保存设置，旧响应不覆盖最新输入", async
   assert.equal((await newer).pagesPerBatch, 8);
 });
 
+test("同步失败时弹窗提示已保存到本机未同步，恢复后隐藏提示", async () => {
+  const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
+  let synced = false;
+  const store = {
+    load: async () => DEFAULT_PREFS,
+    saveWithStatus: async prefs => ({ prefs: normalizePrefs(prefs), synced }),
+  };
+  const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
+  const notice = document.getElementById("bsp-prefs-save-local");
+  assert.equal(notice.hidden, true);
+
+  document.querySelector('[name="pagesPerBatch"]').value = "5";
+  await popup.commit();
+  assert.equal(notice.hidden, false);
+  assert.match(notice.textContent, /^Saved on this device only/);
+
+  synced = true;
+  await popup.commit();
+  assert.equal(notice.hidden, true);
+});
+
+test("恢复默认设置会清空屏蔽域名和自定义项，并需要二次确认", async () => {
+  const store = createMemoryPrefsStore({
+    ...DEFAULT_PREFS,
+    columnMode: "double",
+    autoPage: false,
+    pagesPerBatch: 3,
+    blockedDomains: ["zhihu.com"],
+  });
+  const { document } = parseHTML(popupHtml());
+  const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
+  const button = document.getElementById("bsp-restore-defaults");
+  assert.equal(button.textContent, "Restore defaults");
+
+  button.click();
+  assert.equal(button.textContent, "Click again to reset");
+  assert.match(document.getElementById("bsp-restore-status").textContent, /blocked domains/i);
+  assert.deepEqual((await store.load()).blockedDomains, ["zhihu.com"]);
+
+  const saved = await popup.restoreDefaults();
+  assert.deepEqual(saved, DEFAULT_PREFS);
+  assert.deepEqual(await store.load(), DEFAULT_PREFS);
+  assert.equal(button.textContent, "Restore defaults");
+  assert.equal(document.querySelector('[name="pageDomains"]').value, "");
+  assert.equal(document.getElementById("bsp-restore-status").textContent, "Defaults restored.");
+});
+
+test("更多设置默认收起，标签页切换面板，底部入口控制自检", async () => {
+  const { document } = parseHTML(popupHtml());
+  await mountPopup(document, { prefsStore: createMemoryPrefsStore(), localeStore: createLocaleStore() });
+  assert.equal(document.getElementById("bsp-more").hasAttribute("open"), false);
+  const tabs = [...document.querySelectorAll('#bsp-tabs [role="tab"]')];
+  assert.equal(tabs.length, 5);
+  assert.equal(tabs[0].getAttribute("aria-selected"), "true");
+  assert.equal(document.getElementById("bsp-panel-content").hidden, false);
+  assert.equal(document.getElementById("bsp-domain-controls").hidden, true);
+
+  document.getElementById("bsp-tab-domains").click();
+  assert.equal(document.getElementById("bsp-tab-domains").getAttribute("aria-selected"), "true");
+  assert.equal(tabs[0].getAttribute("aria-selected"), "false");
+  assert.equal(document.getElementById("bsp-panel-content").hidden, true);
+  assert.equal(document.getElementById("bsp-domain-controls").hidden, false);
+
+  const helpToggle = document.getElementById("bsp-help-toggle");
+  assert.equal(document.getElementById("bsp-help").hidden, true);
+  helpToggle.click();
+  assert.equal(document.getElementById("bsp-help").hidden, false);
+  assert.equal(helpToggle.getAttribute("aria-expanded"), "true");
+  helpToggle.click();
+  assert.equal(document.getElementById("bsp-help").hidden, true);
+  assert.equal(helpToggle.getAttribute("aria-expanded"), "false");
+});
+
 test("boot 与即时设置共用偏好校验，非法列模式安全回退", async () => {
   for (const raw of [null, "invalid", { columnMode: "unknown", autoPage: "yes" }]) {
     const { document } = parseHTML(googlePage("test"));
@@ -112,7 +185,7 @@ test("默认偏好是自动列模式、自动翻页开", () => {
 });
 
 test("同步存储失败时退回本机保存并读回", async () => {
-  const local = { prefs: null };
+  const local = { prefs: null, localOnly: false };
   const storage = {
     sync: {
       async get() {
@@ -124,10 +197,14 @@ test("同步存储失败时退回本机保存并读回", async () => {
     },
     local: {
       async get() {
-        return local.prefs ? { prefs: local.prefs } : {};
+        return local.prefs ? { prefs: local.prefs, prefsLocalOnly: local.localOnly } : {};
       },
       async set(next) {
         local.prefs = next.prefs;
+        local.localOnly = Boolean(next.prefsLocalOnly);
+      },
+      async remove(key) {
+        if (key === "prefsLocalOnly") local.localOnly = false;
       },
     },
     onChanged: {
@@ -136,7 +213,9 @@ test("同步存储失败时退回本机保存并读回", async () => {
     },
   };
   const store = createChromePrefsStore(storage);
-  const saved = await store.save({ columnMode: "double", highlight: true, autoPage: true });
+  const result = await store.saveWithStatus({ columnMode: "double", highlight: true, autoPage: true });
+  assert.equal(result.synced, false);
+  const saved = result.prefs;
   assert.equal(saved.columnMode, "double");
   assert.deepEqual(await store.load(), {
     ...DEFAULT_PREFS,
@@ -144,6 +223,43 @@ test("同步存储失败时退回本机保存并读回", async () => {
     autoPage: true,
   });
   assert.equal("highlight" in saved, false);
+});
+
+test("同步恢复后再次保存会清掉本机优先标记", async () => {
+  const local = { prefs: null, localOnly: false };
+  let sync = null;
+  let failSync = true;
+  const storage = {
+    sync: {
+      async get() {
+        if (failSync) throw new Error("sync down");
+        return sync ? { prefs: sync } : {};
+      },
+      async set(next) {
+        if (failSync) throw new Error("sync down");
+        sync = next.prefs;
+      },
+    },
+    local: {
+      async get() {
+        return local.prefs ? { prefs: local.prefs, prefsLocalOnly: local.localOnly } : {};
+      },
+      async set(next) {
+        local.prefs = next.prefs;
+        local.localOnly = Boolean(next.prefsLocalOnly);
+      },
+      async remove(key) {
+        if (key === "prefsLocalOnly") local.localOnly = false;
+      },
+    },
+    onChanged: { addListener() {}, removeListener() {} },
+  };
+  const store = createChromePrefsStore(storage);
+  assert.equal((await store.saveWithStatus({ ...DEFAULT_PREFS, columnMode: "single" })).synced, false);
+  failSync = false;
+  assert.equal((await store.saveWithStatus({ ...DEFAULT_PREFS, columnMode: "double" })).synced, true);
+  assert.equal(local.localOnly, false);
+  assert.equal((await store.load()).columnMode, "double");
 });
 
 test("弹窗改偏好后已打开结果页马上重排并尊重开关", async () => {

@@ -12,6 +12,7 @@ import {
   waitForDocumentLoad,
   waitForResultsShell,
 } from "./layout-gate.mjs";
+import { registerLayoutStatus } from "./layout-status.mjs";
 
 const GLOBAL_KEY = "__bspContentController";
 
@@ -29,6 +30,11 @@ const lifecycle = createContentLifecycle({
   bootSearchPage: (document, url, isCurrent) => bootSearchPage(document, url, {}, { isCurrent }),
   isDesktopWebSearch,
 });
+
+const stopLayoutStatus = typeof chrome !== "undefined"
+  && typeof document !== "undefined" && typeof location !== "undefined"
+  ? registerLayoutStatus(chrome, document, () => location.href)
+  : () => {};
 
 async function start(reason = "boot") {
   if (!isExtensionContextValid()) {
@@ -157,6 +163,7 @@ function disposeController() {
   } catch {
     // ignore
   }
+  stopLayoutStatus();
   // 永久拆掉时恢复可见，避免结果区卡在 hidden
   try {
     endLayoutGate(document);

@@ -12,8 +12,14 @@ test("Chromium installed extension: background / foreground tabs, current tab, p
     args: process.env.BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu"] : [] });
   try {
     const id = await browser.installExtension(resolve("extension"));
+    // 等后台脚本完成 onInstalled，避免弹窗先读到未写入的引导状态
+    await browser.waitForTarget(item => item.type() === "service_worker"
+      && item.url() === `chrome-extension://${id}/background.js`);
     const popup = await browser.newPage();
     await popup.goto(`chrome-extension://${id}/popup.html`);
+    // 这里只关心设置页，显式置为待引导再重载，避免与 onInstalled 写入竞速
+    await popup.evaluate(() => chrome.storage.local.set({ bspOnboarding: "pending" }));
+    await popup.reload();
     await popup.waitForSelector("#bsp-onboarding", { visible: true });
     await popup.evaluate(() => chrome.storage.local.set({ bspOnboarding: "complete" }));
     await popup.reload();
@@ -47,6 +53,12 @@ test("Chromium installed extension: background / foreground tabs, current tab, p
       assert.equal(await page.$eval(".bsp-site-domain", el => el.textContent), `www.${engine}.com`);
       // Keep the search tab active while the extension popup queries its page-only state.
       await page.bringToFront();
+      if (engine === "google") {
+        await popup.evaluate(() => document.getElementById("bsp-help-toggle").click());
+        await popup.evaluate(() => document.getElementById("bsp-help-check").click());
+        await popup.waitForFunction(() => /Layout is active|布局已生效/.test(document.getElementById("bsp-help-status").textContent), { polling: 100 });
+        assert.equal(await popup.$eval("#bsp-help-copy", el => el.hidden), false);
+      }
       await popup.reload();
       await popup.waitForFunction(() => !document.querySelector('#bsp-domain-controls fieldset').disabled);
       await popup.evaluate(host => {
@@ -125,7 +137,11 @@ test("Chromium installed extension: background / foreground tabs, current tab, p
       await popup.evaluate(() => chrome.storage.sync.set({ prefs: { resultOpenMode: "background", autoPage: false, emphasizeSite: true, pinRelated: true, dimVisited: true } }));
     }
     await mkdir(".scratch", { recursive: true });
-    await popup.evaluate(() => document.querySelector("#bsp-browsing-title").scrollIntoView());
+    await popup.evaluate(() => {
+      document.getElementById("bsp-more").open = true;
+      document.getElementById("bsp-tab-navigation").click();
+      document.getElementById("bsp-tab-navigation").scrollIntoView();
+    });
     await popup.screenshot({ path: ".scratch/result-tools-popup.png", fullPage: true });
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

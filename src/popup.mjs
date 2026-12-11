@@ -6,7 +6,11 @@ import { finishOnboarding, hasPendingOnboarding } from "./onboarding.mjs";
 /**
  * @param {Document} document
  * @param {{
- *   prefsStore?: { load: () => Promise<object>, save: (prefs: object) => Promise<object> },
+ *   prefsStore?: {
+ *     load: () => Promise<object>,
+ *     save: (prefs: object) => Promise<object>,
+ *     saveWithStatus?: (prefs: object) => Promise<{ prefs: object, synced: boolean }>,
+ *   },
  *   localeStore?: { load: () => Promise<string>, save: (locale: string) => Promise<string> },
  * }} [deps]
  */
@@ -28,7 +32,12 @@ export async function mountPopup(document, deps = {}) {
   const form = document.getElementById("bsp-prefs");
   if (!form) throw new Error("弹窗缺少表单");
   const saveError = document.getElementById("bsp-prefs-save-error");
+  const saveLocal = document.getElementById("bsp-prefs-save-local");
+  const restoreButton = document.getElementById("bsp-restore-defaults");
+  const restoreStatus = document.getElementById("bsp-restore-status");
   let domains;
+  let restoreArmed = false;
+  let restoreTimer = 0;
   // 屏蔽域名是输入框即时录入的，readForm 读不到它，单独持有避免被其他开关的保存覆盖掉
   let blockedDomains = prefs.blockedDomains ?? [];
   let pendingSave = Promise.resolve();
@@ -47,26 +56,95 @@ export async function mountPopup(document, deps = {}) {
     });
   }
 
+  const currentLocale = () => document.documentElement.dataset.locale;
+
+  function setRestoreLabel() {
+    if (!restoreButton) return;
+    const key = restoreArmed ? "restoreConfirm" : "restoreDefaults";
+    restoreButton.setAttribute("data-i18n", key);
+    restoreButton.textContent = t(currentLocale(), key);
+    restoreButton.classList.toggle("is-armed", restoreArmed);
+  }
+
+  function setRestoreStatus(key) {
+    if (!restoreStatus) return;
+    restoreStatus.setAttribute("data-i18n", key);
+    restoreStatus.textContent = t(currentLocale(), key);
+    restoreStatus.hidden = false;
+  }
+
+  function disarmRestore() {
+    if (!restoreArmed) return;
+    restoreArmed = false;
+    if (restoreTimer) {
+      (globalThis.clearTimeout ?? clearTimeout)(restoreTimer);
+      restoreTimer = 0;
+    }
+    setRestoreLabel();
+    if (restoreStatus?.getAttribute("data-i18n") === "restoreConfirmHint") restoreStatus.hidden = true;
+  }
+
+  async function restoreDefaults() {
+    if (restoreTimer) {
+      (globalThis.clearTimeout ?? clearTimeout)(restoreTimer);
+      restoreTimer = 0;
+    }
+    restoreArmed = false;
+    setRestoreLabel();
+    if (restoreStatus) restoreStatus.hidden = true;
+    paint(document, DEFAULT_PREFS);
+    blockedDomains = [];
+    domains?.setDomains([]);
+    const saved = await commit();
+    setRestoreStatus("restoreDone");
+    return saved;
+  }
+
+  restoreButton?.addEventListener("click", () => {
+    if (!restoreArmed) {
+      restoreArmed = true;
+      setRestoreLabel();
+      setRestoreStatus("restoreConfirmHint");
+      restoreTimer = (globalThis.setTimeout ?? setTimeout)(disarmRestore, 6000);
+      restoreTimer?.unref?.();
+      return;
+    }
+    void restoreDefaults().catch(() => {});
+  });
+
+  const helpCheck = mountLayoutCheck(document, api);
+  mountTabs(document);
+  mountHelpToggle(document);
+
   async function commit() {
     const next = { ...readForm(document), blockedDomains };
     const generation = ++saveGeneration;
-    const save = pendingSave.then(() => store.save(next));
+    const save = pendingSave.then(() => typeof store.saveWithStatus === "function"
+      ? store.saveWithStatus(next)
+      : store.save(next).then(prefs => ({ prefs, synced: true })));
     pendingSave = save.catch(() => {});
     try {
-      const saved = await save;
+      const result = await save;
+      const saved = result.prefs;
       if (generation === saveGeneration) {
         if (saveError) saveError.hidden = true;
+        if (saveLocal) saveLocal.hidden = result.synced;
         blockedDomains = saved.blockedDomains ?? blockedDomains;
         paint(document, saved);
       }
       return saved;
     } catch (error) {
       if (saveError && generation === saveGeneration) saveError.hidden = false;
+      if (saveLocal && generation === saveGeneration) saveLocal.hidden = true;
       throw error;
     }
   }
 
-  const saveFromForm = () => { void commit().catch(() => {}); };
+  const saveFromForm = () => {
+    disarmRestore();
+    if (restoreStatus) restoreStatus.hidden = true;
+    void commit().catch(() => {});
+  };
 
   form.addEventListener("change", event => {
     if (event.target.closest("#bsp-domain-controls")) return;
@@ -86,6 +164,7 @@ export async function mountPopup(document, deps = {}) {
       const next = normalizeLocale(btn.getAttribute("data-locale"));
       applyLocale(document, next);
       domains?.render();
+      helpCheck.refresh();
       void localeStore.save(next);
     });
   }
@@ -96,7 +175,7 @@ export async function mountPopup(document, deps = {}) {
     const skip = document.getElementById("bsp-onboarding-skip");
     const errorMessage = document.getElementById("bsp-onboarding-error");
     const labelButton = key => {
-      button.dataset.i18n = key;
+      button.setAttribute("data-i18n", key);
       button.textContent = t(document.documentElement.dataset.locale, key);
     };
     async function finishGuide(action, trigger) {
@@ -117,7 +196,7 @@ export async function mountPopup(document, deps = {}) {
         labelButton("onboardingTry");
         const errorKey = result === "preview" ? "onboardingPreviewFailed"
           : result === "storage" ? "onboardingStorageFailed" : "onboardingFailed";
-        errorMessage.dataset.i18n = errorKey;
+        errorMessage.setAttribute("data-i18n", errorKey);
         errorMessage.textContent = t(document.documentElement.dataset.locale, errorKey);
         errorMessage.hidden = false;
         trigger.focus();
@@ -131,6 +210,7 @@ export async function mountPopup(document, deps = {}) {
 
   return {
     commit,
+    restoreDefaults,
     async getPrefs() {
       return store.load();
     },
@@ -150,6 +230,196 @@ export async function mountPopup(document, deps = {}) {
 }
 
 /**
+ * 高级区标签页：只切换面板显示，不改偏好。
+ * 选择只保留在当前弹窗页面内，重新打开回到第一项。
+ * @param {Document} document
+ */
+function mountTabs(document) {
+  const list = document.getElementById("bsp-tabs");
+  if (!list) return { activate() {} };
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+
+  function activate(index, focus = false) {
+    tabs.forEach((tab, item) => {
+      const active = item === index;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (panels[item]) panels[item].hidden = !active;
+    });
+    if (focus) tabs[index]?.focus();
+  }
+
+  list.addEventListener("click", event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (!tab) return;
+    const index = tabs.indexOf(tab);
+    if (index >= 0) activate(index);
+  });
+
+  list.addEventListener("keydown", event => {
+    const current = tabs.indexOf(document.activeElement);
+    if (current < 0) return;
+    let next;
+    if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    activate(next, true);
+  });
+
+  activate(0);
+  return { activate };
+}
+
+/**
+ * 底部「布局没有生效？」入口控制自检面板显隐。
+ * @param {Document} document
+ */
+function mountHelpToggle(document) {
+  const toggle = document.getElementById("bsp-help-toggle");
+  const panel = document.getElementById("bsp-help");
+  if (!toggle || !panel) return;
+  toggle.addEventListener("click", () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+}
+
+/**
+ * 布局自检：只读当前标签的扩展状态，不读取搜索词。
+ * 诊断信息由用户主动复制，扩展不会自动上报。
+ * @param {Document} document
+ * @param {typeof chrome | null} api
+ */
+function mountLayoutCheck(document, api) {
+  const section = document.getElementById("bsp-help");
+  if (!section) return { refresh() {} };
+  const check = document.getElementById("bsp-help-check");
+  const copy = document.getElementById("bsp-help-copy");
+  const status = document.getElementById("bsp-help-status");
+  const locale = () => document.documentElement.dataset.locale;
+  const engineNames = { google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo", baidu: "Baidu" };
+  const modeKeys = {
+    original: "modeOriginal",
+    single: "modeSingle",
+    "single-center": "modeSingleCenter",
+    double: "modeDouble",
+  };
+  let latest = null;
+  let statusState = null;
+
+  function fill(template, values = {}) {
+    let text = template;
+    for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, String(value));
+    return text;
+  }
+
+  function renderStatus() {
+    if (!status || !statusState) return;
+    status.textContent = fill(t(locale(), statusState.key), statusState.values);
+    status.hidden = false;
+  }
+
+  function setStatus(key, values = {}) {
+    statusState = { key, values };
+    renderStatus();
+  }
+
+  function engineName(engine) {
+    return engineNames[engine] ?? t(locale(), "helpUnknownEngine");
+  }
+
+  function modeName(mode) {
+    const key = modeKeys[mode];
+    return key ? t(locale(), key) : mode;
+  }
+
+  async function copyDiagnostics() {
+    if (!latest) return;
+    let version = "";
+    try {
+      version = api?.runtime?.getManifest?.()?.version ?? "";
+    } catch {
+      // Extension context may be invalidated while the popup is open.
+    }
+    const text = [
+      version ? `SearchLayout ${version}` : "SearchLayout",
+      `Host: ${latest.host ?? "unknown"}`,
+      `Engine: ${latest.engine ?? "unknown"}`,
+      `Layout: ${latest.mode ?? "none"}`,
+      `Ready: ${latest.ready ? "yes" : "no"}`,
+      `Active: ${latest.active ? "yes" : "no"}`,
+      ...(latest.diagnostic ? [`Diagnostic: ${latest.diagnostic}`] : []),
+    ].join("\n");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      setStatus("helpCopied");
+    } catch {
+      setStatus("helpCopyFailed");
+    }
+  }
+
+  async function checkTab() {
+    if (!api?.tabs?.query || typeof api.tabs.sendMessage !== "function") {
+      setStatus("helpUnavailable");
+      return;
+    }
+    if (check) check.disabled = true;
+    latest = null;
+    if (copy) copy.hidden = true;
+    setStatus("helpChecking");
+    try {
+      const tabs = await api.tabs.query({ active: true, currentWindow: true });
+      const tab = Array.isArray(tabs) ? tabs[0] : null;
+      if (!tab?.id) {
+        setStatus("helpNoTab");
+        return;
+      }
+      let result;
+      try {
+        result = await api.tabs.sendMessage(tab.id, { type: "bsp-layout-status" });
+      } catch {
+        setStatus("helpNotSearch");
+        return;
+      }
+      if (!result || result.supported === false) {
+        setStatus("helpNotSearch");
+        return;
+      }
+      latest = result;
+      if (copy) copy.hidden = false;
+      if (result.diagnostic === "no-results-shell") {
+        setStatus("helpNoResults");
+      } else if (!result.ready) {
+        setStatus("helpStillLoading");
+      } else if (result.active && result.mode) {
+        setStatus("helpActive", { engine: engineName(result.engine), mode: modeName(result.mode) });
+      } else {
+        setStatus("helpInactive");
+      }
+    } catch {
+      setStatus("helpCheckFailed");
+    } finally {
+      if (check) check.disabled = false;
+    }
+  }
+
+  check?.addEventListener("click", () => { void checkTab(); });
+  copy?.addEventListener("click", () => { void copyDiagnostics(); });
+
+  return {
+    refresh() {
+      renderStatus();
+    },
+  };
+}
+
+/**
  * @param {Document} document
  * @param {Partial<typeof DEFAULT_PREFS>} prefs
  */
@@ -161,7 +431,8 @@ export function paint(document, prefs) {
   for (const button of document.querySelectorAll("[data-preset]")) {
     button.setAttribute("aria-pressed", String(button.dataset.preset === matchingPreset));
   }
-  document.getElementById("bsp-preset-custom")?.toggleAttribute("hidden", Boolean(matchingPreset));
+  // 用可见性而不是 hidden 保留徽标占位：切换预设时弹窗高度不跳动，避免整页缩一下
+  document.getElementById("bsp-preset-custom")?.classList.toggle("is-invisible", Boolean(matchingPreset));
   for (const input of document.querySelectorAll("input[name='columnMode']")) {
     input.checked = input.value === normalized.columnMode;
   }

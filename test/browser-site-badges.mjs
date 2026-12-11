@@ -70,7 +70,10 @@ test("site badges stay compact and use the destination domain on all four engine
           return image?.src === src && image.naturalWidth > 0;
         }, { timeout: 4000 }, icon);
       }
-      assert.equal(await page.evaluate(() => badgeLayout.pageDomains.set("example.org").count), 1, url);
+      assert.equal(await page.evaluate(() => {
+        badgeLayout.pageDomains.apply(["example.org"]);
+        return badgeLayout.pageDomains.get().count;
+      }), 1, url);
       await page.evaluate(() => badgeLayout.dispose());
     }
   } finally {

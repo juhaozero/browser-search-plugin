@@ -9,16 +9,18 @@ A Chrome extension that makes **Google, Bing, DuckDuckGo, and Baidu desktop web 
 ## Features
 
 - **Quick presets**: Simple / Focused reading / Minimal distractions adjust card density, column width, and content visibility. Set the layout separately on the main popup screen, and set automatic pagination, paging options, and result opening under Advanced.
-- **Page-only domain hiding**: Open Advanced → Hide domains on this page, enter domains such as `pinterest.com` or `zhihu.com`, then select Apply. Filtering includes subdomains and appended results. Select Restore all to clear the rules for the current page.
+- **Blocked domains**: Open Advanced → Blocked domains, enter domains such as `pinterest.com` or `zhihu.com`, then select Apply. Rules apply to every search page, include subdomains and appended results, and stay after reload. Up to 200 hostnames are stored with your other preferences in `chrome.storage.sync` and may sync through your Chrome account; they are never uploaded to a third-party server. Select Restore all to clear the list.
 - **Special result blocks**: Separate switches for People Also Ask, video carousels and featured snippets. Recognized blocks can be expanded in place and restored without replacing their nodes.
-- **Column modes**: Original / Single / Single-center / Double (results as cards). Right-click the toolbar icon to switch; the hover title shows the current mode
+- **Column modes**: Auto / Original / Single / Single-center / Double (results as cards). Auto uses dual columns on wide screens and centered single column on narrow ones. Right-click the toolbar icon to switch; the hover title shows the current mode
 - **Toolbar context menu**: Change the layout preference from any page. Open search tabs update immediately through the existing storage subscription, and labels follow the popup language. The menu also links to the [GitHub repository](https://github.com/juhaozero/browser-search-plugin/)
 - **AI answer layout**: Single-center and Double center recognized Google AI Overviews, Bing Copilot answers, DuckDuckGo Search Assist, and Baidu AI answers. Google AI Overviews that arrive after the results appear centered from their first render.
 - **Auto-page**: Append the next page of organic results as you scroll near the bottom. Turn off auto-page to restore native pagination controls
 - **DuckDuckGo**: When the native More Results button is available, auto-page follows the extension’s batch settings. DuckDuckGo controls loading when its own Infinite Scroll setting is enabled
 - **Baidu**: All four desktop web search layouts and automatic pagination are available. Centered modes align the search box, navigation, and filters. Custom layouts hide recognized related-search modules
-- **Loading status**: See the number of appended pages, retry failed requests, continue after each 10-page pause, or return to the top
+- **Loading status**: See the number of appended pages, retry failed requests, continue after the configured batch pause (1–50 pages; default 10), or return to the top
 - **Instant preferences**: Change settings from the toolbar popup; stored in `chrome.storage` and can sync with your Chrome account
+- **Settings experience**: A 400px popup that follows the system light/dark theme; More settings groups Content / Domains / Appearance / Paging / Navigation into tabs and starts collapsed, with a two-step “Restore defaults” action at the bottom (also clears blocked domains and keeps the interface language)
+- **Layout self-check**: “Layout not applied?” at the bottom of the popup reports the current tab’s engine, layout and diagnostic code, and copies diagnostics for a GitHub report without including the search query
 - **Reading appearance**: Compact / Comfortable / Relaxed, with an optional 320–1600px maximum per-column width (blank uses automatic width)
 - **Visibility controls**: Google sidebar, Bing sidebar, and Google AI Overview. In centered modes, Google AI Overview source cards appear below the answer and follow the Google sidebar toggle.
 - **Ads**: Keep, collapse, or dim explicitly identified top/bottom ad areas locally; collapsed ads can be expanded and original nodes are restored when disabled
@@ -28,9 +30,9 @@ A Chrome extension that makes **Google, Bing, DuckDuckGo, and Baidu desktop web 
 - **Site identity**: Domain badges use an existing result icon when available, then try the destination site's HTTPS `/favicon.ico`. If neither image loads, the badge shows the site's initial.
 - **Visited links**: Optional muted link colors using CSS `:visited`, plus a page-session “opened” mark after successful new/background tab creation. Destination URLs stay in page memory only and are cleared on reload or session teardown; no history permission, history access, or persistent click records. Opening a tab does not confirm the destination loaded successfully
 
-Defaults: single-center layout + auto-page on.
+Defaults: Auto layout (dual columns on wide screens, centered single column on narrow screens) + auto-page on.
 
-Domain hiding and block folding only change the local DOM, without additional requests or permissions. They do not prevent engine requests. Domain rules and hidden counts stay in memory and are exchanged locally between the popup and active search tab and clear on reload, search navigation or session teardown; they are never saved, synced or uploaded. Popup appearance and folding preferences still use Chrome storage and may sync. All three block switches default to off; unrecognized structures remain unchanged. Detailed navigation options are under Advanced → Results & navigation.
+Domain blocking and block folding only change the local DOM, without additional requests or permissions. They do not prevent engine requests. The domain list is stored with your other preferences in `chrome.storage.sync` (up to 200 hostnames, validated on save), may sync through your Chrome account, and is never uploaded to a third-party server; the popup and every search page read the same list. If Chrome Sync is unavailable, the latest settings are kept in `chrome.storage.local` and the popup tells you they were saved on this device only. All three block switches default to off; unrecognized structures remain unchanged. Detailed navigation options are under Advanced → Results & navigation.
 
 Result opening defaults to the engine's behavior; pinned queries, site badges and visited colors are opt-in in “Results & navigation”. Opening preferences affect organic titles only. A background service worker opens tabs without additional `tabs` permission. The related bar appears only when supported related-search containers contain valid queries.
 
@@ -42,7 +44,7 @@ Desktop **web search result pages** only:
 
 | Engine | Matches                                                              |
 | ------ | -------------------------------------------------------------------- |
-| Google | `google.com` / `www.google.com` and common regional `/search*` hosts |
+| Google | `google.com` / `www.google.com` and every regional Google `/search*` domain |
 | Bing   | `www.bing.com` / `cn.bing.com` `/search*`                            |
 | DuckDuckGo | `duckduckgo.com` root path with a search query |
 | Baidu | `baidu.com` / `www.baidu.com` `/s` |
@@ -79,7 +81,7 @@ See [AGENTS.md](AGENTS.md) for the repository's development and verification rul
 | `npm run test:browser` | Run local Chromium layout regression tests |
 | `npm run test:live` | Check live search pages after building; verification pages may block access |
 
-Use Node.js 24+. Unit tests automatically discover `test/**/*.test.mjs`; browser tests run separately. The manifest version is authoritative: change only `extension/manifest.json`, then run `npm run sync` or `npm run build` and commit the synchronized package and lockfile. Supported hosts live in `src/search-hosts.mjs`; shared layout dimensions live in `src/layout-constants.mjs`. The build updates manifest matches and the generated CSS block. Popup and loading status share the saved `uiLocale` and update immediately. Chrome Web Store English/Chinese name and description come from `extension/_locales/` (`en`, `zh_CN`) plus `default_locale`, separate from the in-popup copy.
+Use Node.js 24+. Unit tests automatically discover `test/**/*.test.mjs`; browser tests run separately. The manifest version is authoritative: change only `extension/manifest.json`, then run `npm run sync` or `npm run build` and commit the synchronized package and lockfile. Supported hosts live in `src/search-hosts.mjs`; shared layout dimensions live in `src/layout-constants.mjs`. The build updates manifest matches and the generated CSS block. Popup and loading status share the saved `uiLocale` and update immediately. Chrome Web Store English/Chinese name and description come from `extension/_locales/` (`en`, `zh_CN`) plus `default_locale`, separate from the in-popup copy; `ja`, `es`, `de`, `fr` and `ko` add localized store names and descriptions while the popup UI stays EN/中文.
 
 PRs and pushes run lint, unit tests, build and generated-file consistency checks in GitHub Actions. Browser and live checks are optional workflow-dispatch inputs. Layout implementation is separated into boot, shell, navigation, search field, Bing and DOM observer modules; `content-boot.mjs` preserves the original exports.
 

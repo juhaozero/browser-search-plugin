@@ -23,7 +23,7 @@ test("first install shows a compact guide with preview and skip actions", async 
       };
     });
     const popup = await browser.newPage();
-    await popup.setViewport({ width: 320, height: 440 });
+    await popup.setViewport({ width: 400, height: 440 });
     await popup.goto(`chrome-extension://${id}/popup.html`);
     popup.setDefaultTimeout(5000);
     await popup.waitForSelector("#bsp-onboarding", { visible: true });
@@ -43,7 +43,9 @@ test("first install shows a compact guide with preview and skip actions", async 
         items => items.map(item => item.textContent)), guideCopy[locale]);
       assert.equal(await popup.evaluate(() => {
         const button = document.getElementById("bsp-onboarding-skip").getBoundingClientRect();
-        return document.documentElement.scrollWidth === innerWidth && button.bottom <= innerHeight;
+        return document.documentElement.scrollWidth === innerWidth
+          && document.body.getBoundingClientRect().width === 400
+          && button.bottom <= innerHeight;
       }), true);
     }
     await popup.waitForFunction(async locale => (await chrome.storage.sync.get("uiLocale")).uiLocale === locale, {}, savedLocale);

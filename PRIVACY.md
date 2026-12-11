@@ -1,6 +1,6 @@
 # SearchLayout Privacy Policy
 
-Last updated: 2026-11-10
+Last updated: 2026-12-11
 
 This Privacy Policy describes how the **SearchLayout** Chrome extension (“the Extension”) handles information when you install and use it.
 
@@ -23,7 +23,7 @@ SearchLayout helps you read Google, Bing, DuckDuckGo, and Baidu **desktop web se
 
 The Extension stores settings you choose in the popup, for example:
 
-- Column layout mode (original / single / single-center / double)
+- Column layout mode (auto / original / single / single-center / double)
 - Auto-page on/off
 - Card density and maximum column width
 - Sidebar and AI Overview visibility, and local ad presentation (unchanged / collapsed / dimmed)
@@ -31,7 +31,7 @@ The Extension stores settings you choose in the popup, for example:
 - Result opening mode, pinned related searches, site identity badges, and visited-link color preference
 - Independent folding preferences for People Also Ask, video carousels and featured snippets; quick presets apply presentation preferences
 
-These preferences are saved with `chrome.storage` (`sync` when available, otherwise `local`). If Chrome Sync is enabled for extensions, Chrome may sync these preferences across your signed-in devices according to Google’s own policies. The Extension developer does not receive a copy of these preferences on a developer-operated server.
+These preferences are saved with `chrome.storage` (`sync` when available, otherwise `local`). If Chrome Sync is enabled for extensions, Chrome may sync these preferences across your signed-in devices according to Google’s own policies. If a sync write fails, the latest preferences are kept in `chrome.storage.local` and the popup tells you they were saved on this device only. The Extension developer does not receive a copy of these preferences on a developer-operated server.
 
 The first-run guide keeps its pending or completed state in `chrome.storage.local`. “Enable dual columns and preview” saves Dual as your layout preference and opens a Bing results page with the fixed query “Chrome extensions”. “Skip” records completion locally. The guide state does not sync.
 
@@ -50,6 +50,8 @@ On matching Google, Bing, DuckDuckGo, and Baidu **desktop web search result page
 - Optionally load more results in your browser through a same-origin request with your existing session cookies on Google, Bing, and Baidu, or through DuckDuckGo’s native More Results button
 
 This processing happens locally in your browser to provide the Extension’s features. Search queries, result titles/snippets/URLs, and page HTML are **not** uploaded to a developer-operated server by the Extension.
+
+The popup’s layout self-check reads only the extension’s own status attributes on the current tab (host, detected engine, layout mode, and a diagnostic code). It does not read or copy the search query. Copying diagnostics is an explicit action by you; the Extension does not send them anywhere automatically.
 
 ### 3. What we do not collect
 
@@ -144,10 +146,11 @@ Questions about this Privacy Policy or the Extension:
 百度桌面网页搜索也支持调整布局和自动翻页。扩展在百度首页监听站内搜索跳转，并在进入结果页时应用布局。自动翻页在浏览器中请求百度分页链接。
 
 - **不**向开发者自有服务器上传你的搜索词、浏览历史或页面内容。
-- 偏好设置保存在 `chrome.storage`；若开启 Chrome 同步，可能随你的 Chrome 账号同步到其他设备。
+- 偏好设置保存在 `chrome.storage`；若开启 Chrome 同步，可能随你的 Chrome 账号同步到其他设备。若同步写入失败，最新设置只保存在本机，弹窗会提示「已保存到本机，未同步」。
 - 首次引导的待完成或已完成状态仅保存在 `chrome.storage.local`。「一键开启双列并预览」会保存双列偏好，并打开关键词为「Chrome extensions」的 Bing 示例搜索。「跳过」仅记录本地完成状态。引导状态不参与同步。
 - 预设和特殊模块折叠开关属于上述偏好；「大家还在问」、视频轮播和精选摘要仅本地折叠，可展开。屏蔽域名同样属于上述偏好，保存在 `chrome.storage.sync`（最多 200 条合法主机名），开启 Chrome 同步时可能同步到你自己的其他设备，不上传到任何第三方服务；弹窗与搜索页读取同一份偏好。过滤与折叠不新增网络请求，也不阻止搜索引擎自身加载。
 - 仅在匹配的搜索结果页本地读取/改写结果条目，并可能在浏览器内请求下一页结果以拼接显示。
+- 弹窗的「布局没有生效？」自检只读取当前标签的扩展状态（主机名、识别到的引擎、列模式和诊断代码），不读取或复制搜索词；诊断信息需要你主动复制，扩展不会自动发送。
 - 可选固定相关搜索与显示站点徽标。开启站点徽标后，原生图标不可用时，浏览器可能直接向目标站发起 HTTPS `/favicon.ico` 请求，请求不带来源页地址。图片无法加载时显示域名首字母。按偏好打开结果时，目标地址传给扩展后台用于创建标签。
 - 已访问弱化使用 CSS。点击 Bing 结果标题，或扩展成功创建新标签／后台标签后，可在当前结果页标记相同目标的标题。目标地址仅保留在当前页会话内存中，刷新或会话释放后清除。扩展不读取浏览历史、不写入这些记录，也不确认目标页面是否加载成功。
 - 新增 **`contextMenus`** 权限，仅用于扩展工具栏图标的右键布局菜单；菜单文案跟随界面语言，选择模式写入与弹窗相同的本地偏好，不读取页面内容或浏览历史。

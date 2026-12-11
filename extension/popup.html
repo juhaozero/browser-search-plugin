@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title>SearchLayout</title>
     <link rel="stylesheet" href="popup.css">
   </head>
@@ -46,19 +47,21 @@
 
       <form id="bsp-prefs" class="bsp-form" hidden>
         <p id="bsp-prefs-save-error" class="bsp-field-hint" role="alert" data-i18n="prefsSaveFailed" hidden>Could not save settings. Change a setting or choose a preset to retry.</p>
-        <section class="bsp-section" aria-labelledby="bsp-presets-title">
-          <div class="bsp-section-head">
-            <h2 id="bsp-presets-title" data-i18n="presets">Quick presets</h2>
-            <span role="status"><span id="bsp-preset-custom" class="bsp-preset-status" data-i18n="presetCustom" hidden>Custom</span></span>
+        <p id="bsp-prefs-save-local" class="bsp-field-hint" role="status" data-i18n="prefsSaveLocal" hidden>Saved on this device only; not synced with your Chrome account.</p>
+
+        <section class="bsp-preset-row" aria-labelledby="bsp-presets-title">
+          <div class="bsp-preset-head">
+            <h2 id="bsp-presets-title" class="bsp-preset-label" data-i18n="presetsLabel">Reading presets</h2>
+            <span role="status"><span id="bsp-preset-custom" class="bsp-preset-status" data-i18n="presetCustom">Custom</span></span>
           </div>
-          <div class="bsp-presets" role="group" aria-labelledby="bsp-presets-title">
+          <div class="bsp-preset-chips" role="group" aria-labelledby="bsp-presets-title">
             <button type="button" data-preset="simple" aria-pressed="false" data-i18n="presetSimple">Simple</button>
             <button type="button" data-preset="reading" aria-pressed="false" data-i18n="presetReading">Focused reading</button>
             <button type="button" data-preset="minimal" aria-pressed="false" data-i18n="presetMinimal">Minimal distractions</button>
           </div>
-          <p class="bsp-field-hint" data-i18n="presetHint">Adjust how search results look and which sections are visible.</p>
         </section>
-        <section class="bsp-section" aria-labelledby="bsp-layout-title">
+
+        <section class="bsp-section bsp-layout" aria-labelledby="bsp-layout-title">
           <div class="bsp-section-head">
             <h2 id="bsp-layout-title" data-i18n="layout">Layout</h2>
             <span class="bsp-section-hint" data-i18n="layoutHint">Applies instantly</span>
@@ -156,81 +159,87 @@
               </span>
             </label>
           </div>
+
+          <label class="bsp-switch bsp-autopage">
+            <input type="checkbox" name="autoPage">
+            <span class="bsp-switch-copy">
+              <span class="bsp-switch-title" data-i18n="autoPage">Auto page</span>
+              <span class="bsp-switch-desc" data-i18n="autoPageDesc">Load the next page at the bottom</span>
+            </span>
+            <span class="bsp-switch-track" aria-hidden="true">
+              <span class="bsp-switch-thumb"></span>
+            </span>
+          </label>
         </section>
 
-        <details class="bsp-advanced bsp-all-advanced">
-          <summary data-i18n="advanced">Advanced</summary>
-          <section class="bsp-section" aria-labelledby="bsp-clean-title">
-            <div class="bsp-section-head"><h2 id="bsp-clean-title" data-i18n="cleanResults">Clean up results</h2></div>
-            <label class="bsp-check"><input type="checkbox" name="collapsePaa"><span data-i18n="collapsePaa">Collapse People Also Ask</span></label>
-            <label class="bsp-check"><input type="checkbox" name="collapseVideos"><span data-i18n="collapseVideos">Collapse video carousels</span></label>
-            <label class="bsp-check"><input type="checkbox" name="collapseSnippets"><span data-i18n="collapseSnippets">Collapse featured snippets</span></label>
+        <details id="bsp-more" class="bsp-more">
+          <summary>
+            <span id="bsp-more-title" class="bsp-more-title" data-i18n="advanced">More settings</span>
+            <svg class="bsp-more-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+
+          <div class="bsp-tabs" id="bsp-tabs" role="tablist" aria-labelledby="bsp-more-title">
+            <button type="button" role="tab" id="bsp-tab-content" aria-selected="true" aria-controls="bsp-panel-content" tabindex="0" data-i18n="tabContent">Content</button>
+            <button type="button" role="tab" id="bsp-tab-domains" aria-selected="false" aria-controls="bsp-domain-controls" tabindex="-1" data-i18n="tabDomains">Domains</button>
+            <button type="button" role="tab" id="bsp-tab-appearance" aria-selected="false" aria-controls="bsp-panel-appearance" tabindex="-1" data-i18n="tabAppearance">Appearance</button>
+            <button type="button" role="tab" id="bsp-tab-paging" aria-selected="false" aria-controls="bsp-panel-paging" tabindex="-1" data-i18n="tabPaging">Paging</button>
+            <button type="button" role="tab" id="bsp-tab-navigation" aria-selected="false" aria-controls="bsp-panel-navigation" tabindex="-1" data-i18n="tabNavigation">Navigation</button>
+          </div>
+
+          <div class="bsp-tab-panel" role="tabpanel" id="bsp-panel-content" aria-labelledby="bsp-tab-content">
+            <label class="bsp-toggle"><span data-i18n="collapsePaa">Collapse People Also Ask</span><input type="checkbox" name="collapsePaa"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+            <label class="bsp-toggle"><span data-i18n="collapseVideos">Collapse video carousels</span><input type="checkbox" name="collapseVideos"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+            <label class="bsp-toggle"><span data-i18n="collapseSnippets">Collapse featured snippets</span><input type="checkbox" name="collapseSnippets"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
             <p class="bsp-field-hint" data-i18n="blocksHint">Each block can still be expanded on the page.</p>
-            <label class="bsp-switch">
-              <input type="checkbox" name="autoPage">
-              <span class="bsp-switch-copy">
-                <span class="bsp-switch-title" data-i18n="autoPage">Auto page</span>
-                <span class="bsp-switch-desc" data-i18n="autoPageDesc">Load the next page at the bottom</span>
-              </span>
-              <span class="bsp-switch-track" aria-hidden="true">
-                <span class="bsp-switch-thumb"></span>
-              </span>
-            </label>
-          </section>
-          <section class="bsp-section" id="bsp-domain-controls" aria-labelledby="bsp-domains-title">
-            <div class="bsp-section-head"><h2 id="bsp-domains-title" data-i18n="domainTitle">Blocked domains</h2></div>
+          </div>
+
+          <div class="bsp-tab-panel" role="tabpanel" id="bsp-domain-controls" aria-labelledby="bsp-tab-domains" hidden>
             <fieldset>
               <label class="bsp-domain-label"><span data-i18n="domainLabel">Domains (including subdomains)</span>
                 <input type="text" name="pageDomains" autocomplete="off" spellcheck="false" aria-describedby="bsp-domain-help bsp-domain-error">
               </label>
-              <p class="bsp-field-hint" id="bsp-domain-help" data-i18n="domainHelp">Separate with spaces or commas, e.g. pinterest.com, zhihu.com. Applies to every search page and stays after reload.</p>
+              <p class="bsp-field-hint" id="bsp-domain-help" data-i18n="domainHelp">Separate with spaces or commas, e.g. pinterest.com, zhihu.com. Applies to every search page and stays after reload. Nothing is uploaded.</p>
               <div class="bsp-domain-actions">
                 <button type="button" data-domain-apply data-i18n="domainApply">Apply</button>
                 <button type="button" data-domain-clear data-i18n="domainClear">Restore all</button>
               </div>
             </fieldset>
             <p id="bsp-domain-error" class="bsp-field-hint" role="status" aria-live="polite"></p>
-          </section>
-        <section class="bsp-section" aria-labelledby="bsp-appearance-title">
-          <div class="bsp-section-head"><h2 id="bsp-appearance-title" data-i18n="appearance">Appearance</h2></div>
-          <label class="bsp-field">
-            <span data-i18n="cardDensity">Card density</span>
-            <select name="cardDensity">
-              <option value="compact" data-i18n="densityCompact">Compact</option>
-              <option value="comfortable" data-i18n="densityComfortable">Comfortable</option>
-              <option value="relaxed" data-i18n="densityRelaxed">Relaxed</option>
-            </select>
-          </label>
-          <label class="bsp-field">
-            <span data-i18n="maxColumnWidth">Max column width (px)</span>
-            <input type="number" name="maxColumnWidth" min="320" max="1600" step="1" aria-describedby="bsp-width-hint">
-          </label>
-          <p class="bsp-field-hint" id="bsp-width-hint" data-i18n="widthHint">Blank = automatic; 320–1600 per column</p>
-          <details class="bsp-advanced">
-            <summary data-i18n="visibility">Sidebars, AI &amp; ads</summary>
-            <label class="bsp-check"><input type="checkbox" name="googleSidebar"><span data-i18n="googleSidebar">Google sidebar and AI sources</span></label>
-            <label class="bsp-check"><input type="checkbox" name="bingSidebar"><span data-i18n="bingSidebar">Bing sidebar</span></label>
-            <label class="bsp-check"><input type="checkbox" name="showAI"><span data-i18n="showAI">Google AI Overview</span></label>
-            <label class="bsp-field">
-              <span data-i18n="adsMode">Top / bottom ads</span>
-              <select name="adsMode">
-                <option value="original" data-i18n="adsOriginal">Original</option>
-                <option value="collapse" data-i18n="adsCollapse">Collapse</option>
-                <option value="dim" data-i18n="adsDim">Dim</option>
-              </select>
-            </label>
-            <p class="bsp-field-hint" data-i18n="adsHint">Local only. Collapsed ads can be expanded.</p>
-          </details>
-        </section>
-
-        <section class="bsp-section" aria-labelledby="bsp-reading-title">
-          <div class="bsp-section-head">
-            <h2 id="bsp-reading-title" data-i18n="reading">Reading</h2>
           </div>
 
+          <div class="bsp-tab-panel" role="tabpanel" id="bsp-panel-appearance" aria-labelledby="bsp-tab-appearance" hidden>
+            <label class="bsp-field">
+              <span data-i18n="cardDensity">Card density</span>
+              <select name="cardDensity">
+                <option value="compact" data-i18n="densityCompact">Compact</option>
+                <option value="comfortable" data-i18n="densityComfortable">Comfortable</option>
+                <option value="relaxed" data-i18n="densityRelaxed">Relaxed</option>
+              </select>
+            </label>
+            <label class="bsp-field">
+              <span data-i18n="maxColumnWidth">Max column width (px)</span>
+              <input type="number" name="maxColumnWidth" min="320" max="1600" step="1" aria-describedby="bsp-width-hint">
+            </label>
+            <p class="bsp-field-hint" id="bsp-width-hint" data-i18n="widthHint">Blank = automatic; 320–1600 per column</p>
+            <details class="bsp-advanced">
+              <summary data-i18n="visibility">Sidebars, AI &amp; ads</summary>
+              <label class="bsp-toggle"><span data-i18n="googleSidebar">Google sidebar and AI sources</span><input type="checkbox" name="googleSidebar"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+              <label class="bsp-toggle"><span data-i18n="bingSidebar">Bing sidebar</span><input type="checkbox" name="bingSidebar"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+              <label class="bsp-toggle"><span data-i18n="showAI">Google AI Overview</span><input type="checkbox" name="showAI"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+              <label class="bsp-field">
+                <span data-i18n="adsMode">Top / bottom ads</span>
+                <select name="adsMode">
+                  <option value="original" data-i18n="adsOriginal">Original</option>
+                  <option value="collapse" data-i18n="adsCollapse">Collapse</option>
+                  <option value="dim" data-i18n="adsDim">Dim</option>
+                </select>
+              </label>
+              <p class="bsp-field-hint" data-i18n="adsHint">Local only. Collapsed ads can be expanded.</p>
+            </details>
+          </div>
 
-          <details class="bsp-advanced">
-            <summary data-i18n="pagingOptions">Paging options</summary>
+          <div class="bsp-tab-panel" role="tabpanel" id="bsp-panel-paging" aria-labelledby="bsp-tab-paging" hidden>
+            <p class="bsp-field-hint" data-i18n="pagingMovedHint">The on/off switch is in the Layout card.</p>
             <label class="bsp-field">
               <span data-i18n="pagesPerBatch">Pages per batch</span>
               <input type="number" name="pagesPerBatch" min="1" max="50" step="1">
@@ -239,28 +248,49 @@
               <span data-i18n="nearBottomPx">Distance from bottom (px)</span>
               <input type="number" name="nearBottomPx" min="0" max="3000" step="1">
             </label>
-            <label class="bsp-check"><input type="checkbox" name="autoContinue"><span data-i18n="autoContinue">Continue after each batch</span></label>
+            <label class="bsp-toggle"><span data-i18n="autoContinue">Continue after each batch</span><input type="checkbox" name="autoContinue"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
             <p class="bsp-field-hint" data-i18n="autoContinueHint">Off: pause at the batch limit. On: keep loading while near the bottom.</p>
-          </details>
-        </section>
-        <section class="bsp-section" aria-labelledby="bsp-browsing-title">
-          <div class="bsp-section-head"><h2 id="bsp-browsing-title" data-i18n="browsing">Results &amp; navigation</h2></div>
-          <label class="bsp-field">
-            <span data-i18n="resultOpenMode">Open result titles</span>
-            <select name="resultOpenMode" aria-describedby="bsp-open-hint">
-              <option value="original" data-i18n="openOriginal">Engine default</option>
-              <option value="current" data-i18n="openCurrent">Current tab</option>
-              <option value="new-tab" data-i18n="openNew">New tab</option>
-              <option value="background" data-i18n="openBackground">Background tab</option>
-            </select>
-          </label>
-          <p class="bsp-field-hint" id="bsp-open-hint" data-i18n="openHint">New / background tabs keep your results page. Modifier clicks keep browser behavior.</p>
-          <label class="bsp-check"><input type="checkbox" name="pinRelated"><span data-i18n="pinRelated">Pin related searches at the bottom</span></label>
-          <label class="bsp-check"><input type="checkbox" name="emphasizeSite"><span data-i18n="emphasizeSite">Emphasize site icon &amp; domain</span></label>
-          <label class="bsp-check"><input type="checkbox" name="dimVisited" aria-describedby="bsp-visited-hint"><span data-i18n="dimVisited">Mute visited link colors</span></label>
-          <p class="bsp-field-hint" id="bsp-visited-hint" data-i18n="visitedHint">No history access. New / background tabs are also marked as opened on this page until reload.</p>
-        </section>
+          </div>
+
+          <div class="bsp-tab-panel" role="tabpanel" id="bsp-panel-navigation" aria-labelledby="bsp-tab-navigation" hidden>
+            <label class="bsp-field">
+              <span data-i18n="resultOpenMode">Open result titles</span>
+              <select name="resultOpenMode" aria-describedby="bsp-open-hint">
+                <option value="original" data-i18n="openOriginal">Engine default</option>
+                <option value="current" data-i18n="openCurrent">Current tab</option>
+                <option value="new-tab" data-i18n="openNew">New tab</option>
+                <option value="background" data-i18n="openBackground">Background tab</option>
+              </select>
+            </label>
+            <p class="bsp-field-hint" id="bsp-open-hint" data-i18n="openHint">New / background tabs keep your results page. Modifier clicks keep browser behavior.</p>
+            <label class="bsp-toggle"><span data-i18n="pinRelated">Pin related searches at the bottom</span><input type="checkbox" name="pinRelated"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+            <label class="bsp-toggle"><span data-i18n="emphasizeSite">Emphasize site icon &amp; domain</span><input type="checkbox" name="emphasizeSite"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+            <label class="bsp-toggle"><span data-i18n="dimVisited">Mute visited link colors</span><input type="checkbox" name="dimVisited" aria-describedby="bsp-visited-hint"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
+            <p class="bsp-field-hint" id="bsp-visited-hint" data-i18n="visitedHint">No history access. New / background tabs are also marked as opened on this page until reload.</p>
+          </div>
         </details>
+
+        <section id="bsp-help" class="bsp-section bsp-help" aria-labelledby="bsp-help-heading" hidden>
+          <h2 id="bsp-help-heading" class="bsp-help-heading" data-i18n="helpTitle">Layout not applied?</h2>
+          <p data-i18n="helpIntro">Open a supported search results page from Google, Bing, DuckDuckGo or Baidu, then check the current tab.</p>
+          <ol class="bsp-help-steps">
+            <li data-i18n="helpStepReload">Reload the results page once, especially after updating or reloading the extension.</li>
+            <li data-i18n="helpStepSettings">Make sure the layout mode is not Original and the extension is enabled in chrome://extensions.</li>
+            <li data-i18n="helpStepEngine">Search engines sometimes change their page structure. If the check reports a diagnostic code, please report it.</li>
+          </ol>
+          <div class="bsp-help-actions">
+            <button type="button" id="bsp-help-check" data-i18n="helpCheck">Check current tab</button>
+            <a id="bsp-help-report" href="https://github.com/juhaozero/browser-search-plugin/issues/new" target="_blank" rel="noreferrer" data-i18n="helpReport">Report an issue</a>
+          </div>
+          <p id="bsp-help-status" class="bsp-field-hint" role="status" aria-live="polite"></p>
+          <button type="button" id="bsp-help-copy" class="bsp-help-copy" data-i18n="helpCopy" hidden>Copy diagnostics</button>
+        </section>
+
+        <footer class="bsp-footer">
+          <button type="button" id="bsp-help-toggle" class="bsp-help-link" aria-expanded="false" aria-controls="bsp-help" data-i18n="helpTitle">Layout not applied?</button>
+          <button type="button" id="bsp-restore-defaults" class="bsp-restore" data-i18n="restoreDefaults">Restore defaults</button>
+        </footer>
+        <p id="bsp-restore-status" class="bsp-field-hint bsp-restore-status" role="status" aria-live="polite" hidden></p>
       </form>
     </div>
     <script src="popup.js"></script>

@@ -68,6 +68,34 @@ test("接入结果时同时过滤已有链接和新页面内部的重复链接",
   }
 });
 
+test("接入结果会清理脚本、事件、资源列表和危险地址", () => {
+  const { document } = parseHTML(googlePage("chrome"));
+  const session = createSearchSession(document, "https://www.google.com/search?q=chrome", {
+    columnMode: "double",
+    autoPage: true,
+  });
+  const fresh = parseHTML(`<div id="rso"><div class="g" id="imported" onclick="alert(1)"
+    style="color:red;background:url(https://tracker.test/a.png)">
+    <h3><a href="https://example.com/c" onmouseover="alert(1)" ping="https://tracker.test/ping">New</a></h3>
+    <img src="data:image/png;base64,AA" srcset="https://tracker.test/a.png 2x">
+    <video poster="javascript:alert(1)"></video>
+    <a href="javascript:alert(1)">bad</a>
+  </div></div>`).document;
+  assert.deepEqual(session.ingest(fresh), { added: 1, stopped: false });
+  const card = [...document.querySelectorAll("#bsp-results .g")].at(-1);
+  assert.equal(card.hasAttribute("id"), false);
+  assert.equal(card.hasAttribute("onclick"), false);
+  assert.equal(card.getAttribute("style"), "color:red;background:none");
+  const link = card.querySelector("h3 a");
+  assert.equal(link.hasAttribute("onmouseover"), false);
+  assert.equal(link.hasAttribute("ping"), false);
+  assert.equal(link.getAttribute("href"), "https://example.com/c");
+  assert.equal(card.querySelector("img").hasAttribute("srcset"), false);
+  assert.equal(card.querySelector("video").hasAttribute("poster"), false);
+  assert.equal(card.querySelector("a[href='javascript:alert(1)']"), null);
+  session.dispose();
+});
+
 test("只认桌面版网页搜索", () => {
   assert.equal(isDesktopWebSearch("https://www.google.com/search?q=chrome"), true);
   assert.equal(isDesktopWebSearch("https://www.bing.com/search?q=chrome"), true);

@@ -22,7 +22,10 @@ export const DEFAULT_PREFS = {
   blockedDomains: [],
 };
 
-/** storage.sync 单项 8KB 上限：域名列表按字符算，200 个足够且留足余量 */
+/**
+ * 域名列表上限。整个 prefs 是 storage.sync 的一个 item（8KB 上限），
+ * 所以这里只限制条数；真正写不下时由 saveWithStatus 退回本机并告知用户。
+ */
 export const MAX_BLOCKED_DOMAINS = 200;
 
 /**
@@ -38,7 +41,7 @@ function normalizeBlockedDomains(value) {
     const parsed = parseDomains(item);
     if (parsed) hosts.push(...parsed);
   }
-  return [...new Set(hosts)].slice(0, MAX_BLOCKED_DOMAINS);
+  return [...new Set(hosts)];
 }
 
 // Presets control the appearance and visibility of search results.
@@ -142,31 +145,51 @@ export function createMemoryPrefsStore(initial = {}) {
  * @param {typeof chrome.storage} storage
  */
 export function createChromePrefsStore(storage) {
+  /**
+   * 同步失败时只写本机并记录标记；下一次 load 必须先读回这份更新的本机副本，
+   * 否则会读到 sync 里的旧值，用户会看到设置“自己回滚了”。
+   */
+  async function loadLocal() {
+    try {
+      return await storage.local.get(["prefs", "prefsLocalOnly"]) ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  async function saveWithStatus(next) {
+    const prefs = normalizePrefs(next);
+    try {
+      await storage.sync.set({ prefs });
+      // 清掉旧标记，让后续 load 继续优先使用 sync。
+      try {
+        await storage.local.remove?.("prefsLocalOnly");
+      } catch {
+        // 旧浏览器或测试桩可能没有 remove；标记残留只影响回退顺序。
+      }
+      return { prefs, synced: true };
+    } catch {
+      await storage.local.set({ prefs, prefsLocalOnly: true });
+      return { prefs, synced: false };
+    }
+  }
+
   return {
     async load() {
+      const local = await loadLocal();
+      if (local.prefsLocalOnly && local.prefs) return normalizePrefs(local.prefs);
       try {
         const sync = await storage.sync.get("prefs");
         if (sync?.prefs) return normalizePrefs(sync.prefs);
       } catch {
         // sync unavailable
       }
-      try {
-        const local = await storage.local.get("prefs");
-        if (local?.prefs) return normalizePrefs(local.prefs);
-      } catch {
-        // local unavailable
-      }
+      if (local.prefs) return normalizePrefs(local.prefs);
       return { ...DEFAULT_PREFS };
     },
+    saveWithStatus,
     async save(next) {
-      const prefs = normalizePrefs(next);
-      try {
-        await storage.sync.set({ prefs });
-        return prefs;
-      } catch {
-        await storage.local.set({ prefs });
-        return prefs;
-      }
+      return (await saveWithStatus(next)).prefs;
     },
     subscribe(listener) {
       const onChanged = (changes, area) => {

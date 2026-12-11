@@ -1,4 +1,5 @@
 import { parseDomains } from "./domain-filter.mjs";
+import { MAX_BLOCKED_DOMAINS } from "./preferences.mjs";
 import { t } from "./i18n.mjs";
 
 /**
@@ -20,12 +21,28 @@ export async function mountPopupDomains(document, { getDomains, saveDomains } = 
     status.textContent = state ? t(document.documentElement.dataset.locale, state).replace("{count}", String(count)) : "";
   }
 
+  function setDomains(value) {
+    const list = Array.isArray(value) ? value : [];
+    input.value = list.join(", ");
+    input.removeAttribute("aria-invalid");
+    count = list.length;
+    state = count ? "domainCount" : "";
+    render();
+  }
+
   async function apply(value = input.value) {
     if (fieldset.disabled) return;
     const domains = parseDomains(value);
     if (!domains) {
       input.setAttribute("aria-invalid", "true");
       state = "domainInvalid";
+      render();
+      return;
+    }
+    if (domains.length > MAX_BLOCKED_DOMAINS) {
+      input.setAttribute("aria-invalid", "true");
+      count = domains.length;
+      state = "domainTooMany";
       render();
       return;
     }
@@ -60,5 +77,5 @@ export async function mountPopupDomains(document, { getDomains, saveDomains } = 
   state = count ? "domainCount" : "";
   fieldset.disabled = false;
   render();
-  return { render };
+  return { render, setDomains };
 }

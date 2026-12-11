@@ -132,7 +132,8 @@ export function createSearchSession(document, url, prefs) {
         const card = document.importNode(item, true);
         stripActiveContent(card, url);
         if (!titleLink(card)) continue;
-        if (engine.nativeLayout) card.removeAttribute("id");
+        // 导入节点与页面原生结果并存，重复 id 会干扰引擎脚本和样式。
+        card.removeAttribute("id");
         dest.insertBefore(card, pagination);
         added += 1;
       }
@@ -365,6 +366,9 @@ const baiduEngine = {
   },
 };
 
+const NAVIGATION_ATTRIBUTES = new Set(["href", "src", "action", "formaction", "poster", "background"]);
+const RESOURCE_LIST_ATTRIBUTES = new Set(["srcset", "imagesrcset"]);
+
 function stripActiveContent(card, base) {
   for (const element of card.querySelectorAll("script, style, iframe, frame, object, embed, base, meta, link, animate, set, animateMotion, animateTransform")) {
     element.remove();
@@ -372,11 +376,23 @@ function stripActiveContent(card, base) {
   for (const element of [card, ...card.querySelectorAll("*")]) {
     for (const attribute of [...element.attributes]) {
       const name = attribute.localName.toLowerCase();
-      if (name.startsWith("on") || name === "srcdoc") {
+      if (name.startsWith("on") || name === "srcdoc" || name === "ping") {
         element.removeAttribute(attribute.name);
         continue;
       }
-      if (!["href", "xlink:href", "src", "action", "formaction"].includes(name)) continue;
+      // srcset 无法逐项校验，直接丢弃；图片仍可用已校验的 src。
+      if (RESOURCE_LIST_ATTRIBUTES.has(name)) {
+        element.removeAttribute(attribute.name);
+        continue;
+      }
+      // 内联样式里的 url() 会在无用户操作时发起请求，替换成 none 保留其余声明。
+      if (name === "style") {
+        if (/url\s*\(/i.test(attribute.value)) {
+          element.setAttribute(attribute.name, attribute.value.replace(/url\s*\([^)]*\)/gi, "none"));
+        }
+        continue;
+      }
+      if (!NAVIGATION_ATTRIBUTES.has(name)) continue;
       const value = attribute.value.trim();
       if (name === "src" && element.localName === "img" && /^data:image\//i.test(value)) continue;
       try {

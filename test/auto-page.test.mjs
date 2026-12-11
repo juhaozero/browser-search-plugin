@@ -160,6 +160,16 @@ test("下一页网络错误和验证页面作为失败处理，并保留请求�
     await assert.rejects(fetchHtmlDocument("https://cn.bing.com/search?q=test&first=19"), /返回了其他分页/);
     globalThis.fetch = async () => ({ ok: true, url: "https://cn.bing.com/search?q=other&first=19", text: async () => '<ol id="b_results"></ol>' });
     await assert.rejects(fetchHtmlDocument("https://cn.bing.com/search?q=test&first=19"), /返回了其他分页/);
+    globalThis.fetch = async () => ({ ok: true, url: "https://www.google.com/search?q=chrome&start=0", text: async () => '<div id="rso"></div>' });
+    await assert.rejects(fetchHtmlDocument("https://www.google.com/search?q=chrome&start=10"), /其他分页/);
+    globalThis.fetch = async () => ({ ok: true, url: "https://www.google.com/search?q=other&start=10", text: async () => '<div id="rso"></div>' });
+    await assert.rejects(fetchHtmlDocument("https://www.google.com/search?q=chrome&start=10"), /其他分页/);
+    globalThis.fetch = async () => ({ ok: true, url: "https://www.google.com/search?q=chrome&start=10", text: async () => '<div id="rso"></div>' });
+    assert.ok(await fetchHtmlDocument("https://www.google.com/search?q=chrome&start=10"));
+    globalThis.fetch = async () => ({ ok: true, url: "https://www.baidu.com/s?wd=chrome&pn=0", text: async () => '<div id="content_left"></div>' });
+    await assert.rejects(fetchHtmlDocument("https://www.baidu.com/s?wd=chrome&pn=10"), /其他分页/);
+    globalThis.fetch = async () => ({ ok: true, url: "https://www.baidu.com/s?wd=chrome&pn=10", text: async () => '<div id="content_left"></div>' });
+    assert.ok(await fetchHtmlDocument("https://www.baidu.com/s?wd=chrome&pn=10"));
     const controller = new AbortController();
     controller.abort();
     globalThis.fetch = async (_url, options) => {

@@ -1,47 +1,51 @@
 // Shared host policy for runtime detection and generated manifest matches.
-export const GOOGLE_HOSTS = [
-  "www.google.com",
-  "google.com",
-  "www.google.ae",
-  "www.google.at",
-  "www.google.be",
-  "www.google.ca",
-  "www.google.ch",
-  "www.google.cl",
-  "www.google.co.id",
-  "www.google.co.il",
-  "www.google.co.in",
-  "www.google.co.jp",
-  "www.google.co.kr",
-  "www.google.co.nz",
-  "www.google.co.th",
-  "www.google.co.uk",
-  "www.google.co.ve",
-  "www.google.co.za",
-  "www.google.com.ar",
-  "www.google.com.au",
-  "www.google.com.br",
-  "www.google.com.co",
-  "www.google.com.hk",
-  "www.google.com.mx",
-  "www.google.com.my",
-  "www.google.com.pe",
-  "www.google.com.ph",
-  "www.google.com.sg",
-  "www.google.com.tr",
-  "www.google.com.tw",
-  "www.google.com.ua",
-  "www.google.com.vn",
-  "www.google.de",
-  "www.google.es",
-  "www.google.fr",
-  "www.google.it",
-  "www.google.nl",
-  "www.google.pl",
-  "www.google.pt",
-  "www.google.ru",
-  "www.google.se"
-];
+//
+// Keep this list in sync with https://www.google.com/supported_domains.
+// Google serves the same desktop search UI from regional domains, so both the
+// bare domain and the www host are accepted. Missing a region silently disables
+// the extension for every user searching on that domain.
+const GOOGLE_DOMAINS = `
+  google.com
+  google.ad google.ae google.com.af google.com.ag google.al google.am
+  google.co.ao google.com.ar google.as google.at google.com.au google.az
+  google.ba google.com.bd google.be google.bf google.bg google.com.bh
+  google.bi google.bj google.com.bn google.com.bo google.com.br google.bs
+  google.bt google.co.bw google.by google.com.bz google.ca google.cd
+  google.cf google.cg google.ch google.ci google.co.ck google.cl
+  google.cm google.cn google.com.co google.co.cr google.com.cu google.cv
+  google.com.cy google.cz google.de google.dj google.dk google.dm
+  google.com.do google.dz google.com.ec google.ee google.com.eg google.es
+  google.com.et google.fi google.com.fj google.fm google.fr google.ga
+  google.ge google.gg google.com.gh google.com.gi google.gl google.gm
+  google.gr google.com.gt google.gy google.com.hk google.hn google.hr
+  google.ht google.hu google.co.id google.ie google.co.il google.im
+  google.co.in google.iq google.is google.it google.je google.com.jm
+  google.jo google.co.jp google.co.ke google.com.kh google.ki google.kg
+  google.co.kr google.com.kw google.kz google.la google.com.lb google.li
+  google.lk google.co.ls google.lt google.lu google.lv google.com.ly
+  google.co.ma google.md google.me google.mg google.mk google.ml
+  google.com.mm google.mn google.com.mt google.mu google.mv google.mw
+  google.com.mx google.com.my google.co.mz google.com.na google.com.ng
+  google.com.ni google.ne google.nl google.no google.com.np google.nr
+  google.nu google.co.nz google.com.om google.com.pa google.com.pe
+  google.com.pg google.com.ph google.com.pk google.pl google.pn
+  google.com.pr google.ps google.pt google.com.py google.com.qa google.ro
+  google.ru google.rw google.com.sa google.com.sb google.sc google.se
+  google.com.sg google.sh google.si google.sk google.com.sl google.sn
+  google.so google.sm google.sr google.st google.com.sv google.td
+  google.tg google.co.th google.com.tj google.tl google.tm google.tn
+  google.to google.com.tr google.tt google.com.tw google.co.tz google.com.ua
+  google.co.ug google.co.uk google.com.uy google.co.uz google.com.vc
+  google.co.ve google.co.vi google.com.vn google.vu google.ws google.rs
+  google.co.za google.co.zm google.co.zw google.cat
+`.trim().split(/\s+/);
+
+export const GOOGLE_HOSTS = GOOGLE_DOMAINS.flatMap(domain => [domain, `www.${domain}`]);
+
+// Content scripts only need the www host: every bare regional domain tested
+// redirects to www before serving the results page. Runtime checks above still
+// accept both forms so a skipped redirect does not disable the layout.
+const GOOGLE_MATCH_HOSTS = GOOGLE_DOMAINS.map(domain => `www.${domain}`);
 
 export const BING_HOSTS = [
   "www.bing.com",
@@ -58,7 +62,7 @@ export function isBaiduSearchPath(url) {
 }
 
 export const SEARCH_MATCHES = [
-  ...[...BING_HOSTS, ...GOOGLE_HOSTS].map(host => `https://${host}/search*`),
+  ...[...BING_HOSTS, ...GOOGLE_MATCH_HOSTS].map(host => `https://${host}/search*`),
   `https://${DUCKDUCKGO_HOST}/?*q=*`,
   // Baidu can enter its results page from the homepage without loading a new document.
   ...BAIDU_HOSTS.flatMap(host => [`https://${host}${BAIDU_SEARCH_PATH}?*`, `https://${host}/`, `https://${host}/?*`]),

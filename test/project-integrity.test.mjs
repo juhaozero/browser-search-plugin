@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { LAYOUT_CSS_VARIABLES } from "../src/layout-constants.mjs";
+import { MESSAGES } from "../src/i18n.mjs";
 import { BAIDU_HOSTS, BING_HOSTS, GOOGLE_HOSTS, SEARCH_MATCHES } from "../src/search-hosts.mjs";
 import { isDesktopWebSearch } from "../src/search-session.mjs";
 
@@ -22,12 +23,13 @@ test("Chrome Web Store locales use official _locales messages", () => {
   assert.equal(manifest.name, "__MSG_extName__");
   assert.equal(manifest.description, "__MSG_extDescription__");
   assert.equal(manifest.action.default_title, "__MSG_actionTitle__");
-  for (const locale of ["en", "zh_CN"]) {
+  for (const locale of ["en", "zh_CN", "ja", "es", "de", "fr", "ko"]) {
     const messages = JSON.parse(read(`../extension/_locales/${locale}/messages.json`));
     for (const key of ["extName", "extDescription", "actionTitle"]) {
       assert.equal(typeof messages[key]?.message, "string");
       assert.ok(messages[key].message.trim().length > 0, `${locale}.${key}`);
     }
+    assert.ok(messages.extDescription.message.length <= 132, `${locale}.extDescription is over the 132-character store limit`);
   }
 });
 
@@ -35,6 +37,12 @@ test("内容脚本权限与运行时主机策略一致，不接受未授权的 G
   const manifest = JSON.parse(read("../extension/manifest.json"));
   assert.deepEqual(manifest.content_scripts[0].matches, SEARCH_MATCHES);
   for (const host of [...GOOGLE_HOSTS, ...BING_HOSTS]) {
+    assert.equal(isDesktopWebSearch(`https://${host}/search?q=test`), true, host);
+  }
+  // Representative regional Google domains that were previously missing.
+  for (const host of ["google.ie", "www.google.ie", "google.dk", "www.google.com.eg",
+    "google.com.sa", "www.google.com.bd", "google.co.ke", "www.google.co.ma"]) {
+    assert.equal(GOOGLE_HOSTS.includes(host), true, host);
     assert.equal(isDesktopWebSearch(`https://${host}/search?q=test`), true, host);
   }
   for (const host of ["google.invalid", "www.google.zz", "maps.google.com", "www.google.com.example.com", "www.bing.com.example.com"]) {
@@ -55,4 +63,22 @@ test("生成的 CSS 布局尺寸与 JS 权威值保持一致", () => {
   for (const [name, value] of Object.entries(LAYOUT_CSS_VARIABLES)) {
     assert.ok(css.includes(`${name}: ${value};`), `${name} is stale; run npm run sync`);
   }
+});
+
+test("弹窗引用的 i18n 键在中英文里都有文案", () => {
+  const html = read("../extension/popup.html");
+  const keys = new Set([...html.matchAll(/data-i18n="([^"]+)"/g)].map(match => match[1]));
+  assert.ok(keys.size > 20);
+  for (const key of keys) {
+    for (const locale of ["en", "zh"]) {
+      assert.equal(typeof MESSAGES[locale][key], "string", `${locale}.${key}`);
+      assert.ok(MESSAGES[locale][key].trim().length > 0, `${locale}.${key}`);
+    }
+  }
+});
+
+test("弹窗使用 400px 宽度并跟随系统深浅色", () => {
+  const css = read("../extension/popup.css");
+  assert.match(css, /width:\s*400px/);
+  assert.match(css, /@media\s*\(prefers-color-scheme:\s*dark\)/);
 });
