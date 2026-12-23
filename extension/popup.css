@@ -12,17 +12,20 @@
   --bsp-primary: #2f6fed;
   --bsp-primary-soft: #e8f0ff;
   --bsp-primary-deep: #1f54c7;
+  --bsp-segment-bg: #eef3fa;
+  --bsp-segment-line: rgba(217, 226, 239, 0.72);
+  --bsp-segment-pressed-line: rgba(199, 212, 231, 0.9);
+  --bsp-segment-hover: rgba(255, 255, 255, 0.55);
+  --bsp-segment-shadow: 0 1px 3px rgba(21, 32, 51, 0.12);
+  --bsp-mark-shadow: 0 4px 12px rgba(47, 111, 237, 0.14);
   --bsp-selected-bg: linear-gradient(180deg, #f4f8ff, var(--bsp-primary-soft));
   --bsp-selected-solid: #edf3ff;
   --bsp-track: #c9d4e5;
   --bsp-thumb: #ffffff;
   --bsp-cta-bg: #1f54c7;
   --bsp-cta-ink: #ffffff;
-  --bsp-hero-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.82));
-  --bsp-hero-border: rgba(217, 226, 239, 0.9);
   --bsp-inset: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
   --bsp-selected-shadow: 0 0 0 1px rgba(47, 111, 237, 0.18), 0 6px 14px rgba(47, 111, 237, 0.10);
-  --bsp-shadow: 0 8px 22px rgba(21, 32, 51, 0.07);
   --bsp-radius: 14px;
   --bsp-radius-sm: 10px;
   --bsp-ease: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -42,17 +45,20 @@
     --bsp-primary: #7aa4ff;
     --bsp-primary-soft: #1e335c;
     --bsp-primary-deep: #a9c6ff;
+    --bsp-segment-bg: #121a26;
+    --bsp-segment-line: rgba(43, 58, 80, 0.9);
+    --bsp-segment-pressed-line: rgba(61, 84, 117, 0.9);
+    --bsp-segment-hover: rgba(255, 255, 255, 0.06);
+    --bsp-segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --bsp-mark-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     --bsp-selected-bg: linear-gradient(180deg, #1a2c4d, #1e335c);
     --bsp-selected-solid: #1a2c4d;
     --bsp-track: #3a4b63;
     --bsp-thumb: #e8eef8;
     --bsp-cta-bg: #8db4ff;
     --bsp-cta-ink: #0b1424;
-    --bsp-hero-bg: linear-gradient(180deg, rgba(26, 37, 52, 0.96), rgba(20, 29, 42, 0.9));
-    --bsp-hero-border: rgba(43, 58, 80, 0.9);
     --bsp-inset: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
     --bsp-selected-shadow: 0 0 0 1px rgba(122, 164, 255, 0.28), 0 6px 14px rgba(0, 0, 0, 0.2);
-    --bsp-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
   }
 }
 
@@ -105,9 +111,9 @@ body {
 }
 
 .bsp-shell {
-  padding: 11px 14px;
+  padding: 14px 14px 12px;
   display: grid;
-  gap: 7px;
+  gap: 9px;
 }
 
 /* ---------- 品牌区 ---------- */
@@ -115,36 +121,39 @@ body {
 .bsp-hero {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 10px;
+  gap: 11px;
   align-items: center;
-  padding: 8px 12px 8px 10px;
-  border: 1px solid var(--bsp-hero-border);
-  border-radius: var(--bsp-radius);
-  background: var(--bsp-hero-bg);
-  box-shadow: var(--bsp-shadow);
+  padding: 2px 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .bsp-mark {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 12px;
   color: var(--bsp-primary);
   background: var(--bsp-primary-soft);
+  box-shadow: var(--bsp-mark-shadow);
 }
 
 .bsp-hero-copy h1 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 16px;
+  font-weight: 680;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 .bsp-hero-copy p {
   margin: 2px 0 0;
   color: var(--bsp-muted);
   font-size: 12px;
+  line-height: 1.35;
 }
 
 /* ---------- 通用卡片 ---------- */
@@ -165,7 +174,7 @@ body {
 
 .bsp-section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
@@ -173,11 +182,11 @@ body {
 
 .bsp-section-head h2 {
   margin: 0;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--bsp-muted);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bsp-ink);
 }
 
 .bsp-section-hint {
@@ -315,8 +324,12 @@ body {
 
 .bsp-preset-row {
   display: grid;
-  gap: 5px;
-  padding: 0 2px;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--bsp-line);
+  border-radius: var(--bsp-radius);
+  background: var(--bsp-surface);
+  box-shadow: var(--bsp-inset);
 }
 
 .bsp-preset-head {
@@ -328,19 +341,19 @@ body {
 
 .bsp-preset-label {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 650;
-  letter-spacing: 0.06em;
-  color: var(--bsp-subtle);
+  letter-spacing: 0;
+  color: var(--bsp-ink);
   text-transform: none;
 }
 
 .bsp-preset-status {
-  padding: 3px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--bsp-primary-soft);
   color: var(--bsp-primary-deep);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -353,38 +366,46 @@ body {
 .bsp-preset-chips {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--bsp-segment-line);
+  border-radius: 11px;
+  background: var(--bsp-segment-bg);
 }
 
 .bsp-preset-chips button {
-  min-height: 31px;
+  min-height: 30px;
   height: auto;
-  padding: 4px 6px;
-  border: 1px solid var(--bsp-line);
-  border-radius: 9px;
-  background: var(--bsp-surface);
-  color: var(--bsp-ink);
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bsp-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.25;
   cursor: pointer;
+  box-shadow: none;
   transition:
     border-color var(--bsp-ease),
     background-color var(--bsp-ease),
+    color var(--bsp-ease),
     box-shadow var(--bsp-ease);
 }
 
 .bsp-preset-chips button:hover {
-  border-color: var(--bsp-line-strong);
-  background: var(--bsp-surface-hover);
+  border-color: transparent;
+  background: var(--bsp-segment-hover);
+  color: var(--bsp-ink);
 }
 
 .bsp-preset-chips button[aria-pressed="true"] {
-  border-color: var(--bsp-primary);
+  border-color: var(--bsp-segment-pressed-line);
   color: var(--bsp-primary-deep);
-  background: var(--bsp-selected-bg);
-  box-shadow: var(--bsp-selected-shadow);
-  font-weight: 600;
+  background: var(--bsp-surface);
+  box-shadow: var(--bsp-segment-shadow);
+  font-weight: 650;
 }
 
 .bsp-preset-chips button:focus-visible {
@@ -393,6 +414,10 @@ body {
 }
 
 /* ---------- 布局 ---------- */
+
+.bsp-layout {
+  padding: 10px 12px 9px;
+}
 
 .bsp-mode-grid {
   display: grid;
@@ -414,9 +439,9 @@ body {
 .bsp-mode-card {
   display: grid;
   align-content: start;
-  gap: 5px;
-  min-height: 80px;
-  padding: 9px 10px 8px;
+  gap: 4px;
+  min-height: 74px;
+  padding: 7px 9px;
   border: 1px solid var(--bsp-line);
   border-radius: var(--bsp-radius-sm);
   background: var(--bsp-surface-soft);
@@ -488,7 +513,7 @@ body {
   gap: 10px;
   align-items: center;
   margin: 7px 0 0;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border: 1px solid var(--bsp-line);
   border-radius: var(--bsp-radius-sm);
   background: var(--bsp-surface-soft);
