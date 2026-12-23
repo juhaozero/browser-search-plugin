@@ -113,8 +113,7 @@ test("预设调整外观并保留独立的翻页、布局和导航偏好，高�
   assert.equal((await store.load()).autoPage, true);
   assert.equal((await store.load()).pagesPerBatch, 7);
   assert.equal(document.querySelector('[data-preset="minimal"]').getAttribute("aria-pressed"), "true");
-  await popup.setLocale("zh");
-  assert.equal(document.querySelector('[data-preset="minimal"]').textContent, "极简干扰");
+  assert.equal(document.querySelector('[data-preset="minimal"]').textContent, "Minimal distractions");
   const minimalPreset = document.querySelector('[data-preset="minimal"]');
   for (const name of ["collapsePaa", "collapseVideos", "collapseSnippets"]) {
     const input = document.querySelector(`[name="${name}"]`);
@@ -124,7 +123,7 @@ test("预设调整外观并保留独立的翻页、布局和导航偏好，高�
     assert.equal((await store.load())[name], false);
     assert.equal(minimalPreset.getAttribute("aria-pressed"), "false");
     assert.equal(customPreset.classList.contains("is-invisible"), false);
-    assert.equal(customPreset.textContent, "自定义");
+    assert.equal(customPreset.textContent, "Custom");
 
     minimalPreset.click();
     await new Promise(resolve => setImmediate(resolve));

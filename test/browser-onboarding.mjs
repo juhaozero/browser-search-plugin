@@ -28,30 +28,29 @@ test("first install shows a compact guide with preview and skip actions", async 
     popup.setDefaultTimeout(5000);
     await popup.waitForSelector("#bsp-onboarding", { visible: true });
     const browserLanguage = await popup.evaluate(() => chrome.i18n.getUILanguage());
-    const initialLocale = browserLanguage.split("-")[0].toLowerCase() === "zh" ? "zh" : "en";
+    const initialLocale = /^zh(?:[-_](?:hant|cht|tw|hk|mo)(?:-|$))/i.test(browserLanguage)
+      ? "zh-Hant"
+      : /^zh(?:-|$)/i.test(browserLanguage) ? "zh" : "en";
     assert.equal(await popup.$eval("html", el => el.dataset.locale), initialLocale);
+    assert.equal(await popup.$("button[data-locale]"), null);
     assert.equal(await popup.$eval("#bsp-prefs", el => el.hidden), true);
     assert.equal(await popup.$$eval(".bsp-onboarding-icon", icons => icons.filter(icon => icon.checkVisibility()).length), 3);
     const guideCopy = {
       en: ["Side-by-side results", "Auto page on scroll", "Fold related questions", "Enable dual columns and preview", "Skip"],
       zh: ["双列看结果", "滚动自动翻页", "折叠相关问题", "一键开启双列并预览", "跳过"],
+      "zh-Hant": ["並排顯示結果", "捲動自動翻頁", "摺疊相關問題", "一鍵開啟雙欄並預覽", "略過"],
     };
-    const savedLocale = initialLocale === "en" ? "zh" : "en";
-    for (const locale of [initialLocale, savedLocale]) {
-      await popup.click(`button[data-locale="${locale}"]`);
-      assert.deepEqual(await popup.$$eval(".bsp-onboarding-steps [data-i18n], .bsp-onboarding button",
-        items => items.map(item => item.textContent)), guideCopy[locale]);
-      assert.equal(await popup.evaluate(() => {
-        const button = document.getElementById("bsp-onboarding-skip").getBoundingClientRect();
-        return document.documentElement.scrollWidth === innerWidth
-          && document.body.getBoundingClientRect().width === 400
-          && button.bottom <= innerHeight;
-      }), true);
-    }
-    await popup.waitForFunction(async locale => (await chrome.storage.sync.get("uiLocale")).uiLocale === locale, {}, savedLocale);
+    assert.deepEqual(await popup.$$eval(".bsp-onboarding-steps [data-i18n], .bsp-onboarding button",
+      items => items.map(item => item.textContent)), guideCopy[initialLocale]);
+    assert.equal(await popup.evaluate(() => {
+      const button = document.getElementById("bsp-onboarding-skip").getBoundingClientRect();
+      return document.documentElement.scrollWidth === innerWidth
+        && document.body.getBoundingClientRect().width === 400
+        && button.bottom <= innerHeight;
+    }), true);
     await popup.reload();
     await popup.waitForSelector("#bsp-onboarding", { visible: true });
-    assert.equal(await popup.$eval("html", el => el.dataset.locale), savedLocale);
+    assert.equal(await popup.$eval("html", el => el.dataset.locale), initialLocale);
 
     const page = await browser.newPage();
     await page.triggerExtensionAction((await browser.extensions()).get(id));
@@ -62,7 +61,7 @@ test("first install shows a compact guide with preview and skip actions", async 
     await browser.waitForTarget(item => item.url() === "about:blank#bsp-onboarding-example", { timeout: 5000 });
     await popup.reload();
     await popup.waitForSelector("#bsp-prefs", { visible: true });
-    assert.equal(await popup.$eval("html", el => el.dataset.locale), savedLocale);
+    assert.equal(await popup.$eval("html", el => el.dataset.locale), initialLocale);
     assert.equal(await popup.$eval("#bsp-onboarding", el => el.hidden), true);
     assert.equal(await popup.$eval('input[value="double"]', el => el.checked), true);
     assert.deepEqual(await popup.evaluate(() => chrome.storage.local.get("bspOnboarding")), { bspOnboarding: "complete" });

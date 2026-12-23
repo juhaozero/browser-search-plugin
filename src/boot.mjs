@@ -1,7 +1,7 @@
 import { createSearchSession, isDesktopWebSearch } from "./search-session.mjs";
 import { createAutoPager, fetchHtmlDocument } from "./auto-page.mjs";
 import { DEFAULT_PREFS, createChromePrefsStore, normalizePrefs, resolveColumnMode } from "./preferences.mjs";
-import { createLocaleStore } from "./i18n.mjs";
+import { createLocaleStore, detectLocale } from "./i18n.mjs";
 import { isExtensionContextValid } from "./content-lifecycle.mjs";
 import { endLayoutGate } from "./layout-gate.mjs";
 import { DOM_MUTE_FLAG, RELAYOUT_FLAG } from "./layout-constants.mjs";
@@ -17,7 +17,7 @@ import { createResultTools } from "./result-tools.mjs";
  * @param {{
  *   prefs?: Partial<typeof DEFAULT_PREFS>,
  *   prefsStore?: { load: () => Promise<object>, save?: Function, subscribe?: Function },
- *   localeStore?: { load: () => Promise<string>, subscribe?: Function },
+ *   localeStore?: { load: () => Promise<string> },
  *   fetchDocument?: (url: string, signal?: AbortSignal) => Promise<Document>,
  *   attachScroll?: boolean,
  *   watchDom?: boolean,
@@ -30,8 +30,8 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
     ?? (typeof chrome !== "undefined" && chrome?.storage
       ? createChromePrefsStore(chrome.storage)
       : null);
-  const localeStore = deps.localeStore ?? createLocaleStore(typeof chrome !== "undefined" ? chrome.storage : undefined);
-  const [rawPrefs, savedLocale] = await Promise.all([
+  const localeStore = deps.localeStore ?? createLocaleStore(detectLocale(typeof chrome !== "undefined" ? chrome : undefined));
+  const [rawPrefs, locale] = await Promise.all([
     deps.prefs ?? (store ? store.load() : DEFAULT_PREFS), localeStore.load(),
   ]);
   if (deps.isCurrent?.() === false) return null;
@@ -43,7 +43,6 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
   // 存储值是 auto 时，真正渲染的列数取决于视口宽度；rawColumnMode 保留用户的选择，resize 时重算
   let rawColumnMode = storedPrefs.columnMode;
   let prefs = resolvedPrefs(storedPrefs);
-  let locale = savedLocale;
   const appearance = createPageAppearance(document);
   appearance.apply(prefs, locale);
   const session = createSearchSession(document, url, prefs);
@@ -117,10 +116,6 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
   let resizeTimer = 0;
   let unsubscribe = () => {};
   if (store?.subscribe) unsubscribe = store.subscribe(applyPrefs);
-  const unsubscribeLocale = localeStore.subscribe?.((next) => {
-    locale = next;
-    watcher.runMuted(() => { appearance.apply(prefs, locale); resultTools.refresh(prefs, locale); pager.setLocale(locale); });
-  }) ?? (() => {});
   const onResize = () => {
     if (disposed) return;
     if (resizeTimer) (globalThis.clearTimeout ?? clearTimeout)(resizeTimer);
@@ -162,7 +157,6 @@ async function bootSearchPage(document, url, layout = {}, deps = {}) {
       }
     };
     silent(() => unsubscribe());
-    silent(() => unsubscribeLocale());
     silent(() => {
       watcher.runMuted(() => {
         resultTools.dispose();

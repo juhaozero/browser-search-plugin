@@ -1,4 +1,4 @@
-import { createLocaleStore, t } from "./i18n.mjs";
+import { createLocaleStore, detectLocale, t } from "./i18n.mjs";
 import { createChromePrefsStore, DEFAULT_PREFS, normalizePrefs } from "./preferences.mjs";
 
 /** Popup order: auto → original → single → single-center → double */
@@ -109,7 +109,7 @@ export async function applyColumnModeFromMenu(_api, prefsStore, info) {
 export function registerActionLayoutMenu(api) {
   if (!api?.contextMenus || !api?.action) return;
   const prefsStore = createChromePrefsStore(api.storage);
-  const localeStore = createLocaleStore(api.storage);
+  const localeStore = createLocaleStore(detectLocale(api));
   let queue = Promise.resolve();
   const sync = () => {
     queue = queue
@@ -123,9 +123,6 @@ export function registerActionLayoutMenu(api) {
     void sync();
   });
   prefsStore.subscribe?.(() => {
-    void sync();
-  });
-  localeStore.subscribe?.(() => {
     void sync();
   });
   api.contextMenus.onClicked.addListener((info) => {

@@ -20,10 +20,10 @@ test("新偏好兼容旧存储，并校验枚举、数值范围与类型", () =>
   assert.equal(normalizePrefs({ nearBottomPx: "1000" }).nearBottomPx, 800);
 });
 
-test("真实弹窗控件完整读写四组偏好，语言切换不重置选项", async () => {
+test("真实弹窗控件完整读写四组偏好，中文界面不重置选项", async () => {
   const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
   const store = createMemoryPrefsStore();
-  const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
+  const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore("zh") });
   const selected = { ...DEFAULT_PREFS, cardDensity: "compact", maxColumnWidth: 540,
     googleSidebar: false, bingSidebar: true, showAI: false, adsMode: "collapse",
     pagesPerBatch: 3, nearBottomPx: 1200, autoContinue: true };
@@ -37,7 +37,6 @@ test("真实弹窗控件完整读写四组偏好，语言切换不重置选项",
   }
   await popup.commit();
   assert.deepEqual(await store.load(), selected);
-  await popup.setLocale("zh");
   assert.deepEqual(readForm(document), selected);
   assert.equal(document.querySelector("[data-i18n='adsCollapse']").textContent, "折叠");
 });

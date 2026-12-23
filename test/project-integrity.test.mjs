@@ -23,7 +23,7 @@ test("Chrome Web Store locales use official _locales messages", () => {
   assert.equal(manifest.name, "__MSG_extName__");
   assert.equal(manifest.description, "__MSG_extDescription__");
   assert.equal(manifest.action.default_title, "__MSG_actionTitle__");
-  for (const locale of ["en", "zh_CN", "ja", "es", "de", "fr", "ko"]) {
+  for (const locale of ["en", "zh_CN", "zh_TW", "ja", "es", "de", "fr", "ko"]) {
     const messages = JSON.parse(read(`../extension/_locales/${locale}/messages.json`));
     for (const key of ["extName", "extDescription", "actionTitle"]) {
       assert.equal(typeof messages[key]?.message, "string");
@@ -65,12 +65,17 @@ test("生成的 CSS 布局尺寸与 JS 权威值保持一致", () => {
   }
 });
 
-test("弹窗引用的 i18n 键在中英文里都有文案", () => {
+test("弹窗引用的 i18n 键在英文、简体和繁体里都有文案", () => {
   const html = read("../extension/popup.html");
   const keys = new Set([...html.matchAll(/data-i18n="([^"]+)"/g)].map(match => match[1]));
   assert.ok(keys.size > 20);
+  const locales = ["en", "zh", "zh-Hant"];
+  const allKeys = Object.keys(MESSAGES.en).sort();
+  for (const locale of locales) {
+    assert.deepEqual(Object.keys(MESSAGES[locale]).sort(), allKeys, `${locale} keys`);
+  }
   for (const key of keys) {
-    for (const locale of ["en", "zh"]) {
+    for (const locale of locales) {
       assert.equal(typeof MESSAGES[locale][key], "string", `${locale}.${key}`);
       assert.ok(MESSAGES[locale][key].trim().length > 0, `${locale}.${key}`);
     }

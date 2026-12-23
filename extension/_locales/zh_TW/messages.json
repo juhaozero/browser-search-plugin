@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "縱覽 SearchLayout · Google 必應雙欄版面",
+    "description": "擴充功能在 Chrome 網路應用程式商店和 chrome://extensions 中顯示的名稱"
+  },
+  "extDescription": {
+    "message": "Google、Bing、百度、DuckDuckGo 的搜尋結果變成雙欄卡片：寬螢幕自動雙欄、窄螢幕單欄，捲到底自動載入下一頁，不收集資料。",
+    "description": "擴充功能在 Chrome 網路應用程式商店和 chrome://extensions 中顯示的簡介"
+  },
+  "actionTitle": {
+    "message": "縱覽",
+    "description": "背景指令碼寫入目前版面模式前，工具列圖示的預設懸停標題"
+  }
+}

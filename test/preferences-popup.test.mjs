@@ -9,7 +9,7 @@ import {
   createMemoryPrefsStore,
   normalizePrefs,
 } from "../src/preferences.mjs";
-import { DEFAULT_LOCALE, createLocaleStore } from "../src/i18n.mjs";
+import { DEFAULT_LOCALE, createLocaleStore, detectLocale, normalizeLocale } from "../src/i18n.mjs";
 import { mountPopup, readForm } from "../src/popup.mjs";
 import { assertNoNode } from "./assert-dom.mjs";
 
@@ -131,42 +131,38 @@ test("boot 与即时设置共用偏好校验，非法列模式安全回退", asy
   }
 });
 
-test("状态条使用用户 locale，并在语言切换时即时更新，保留搜索页 lang", async () => {
-  const localeStore = createLocaleStore();
-  await localeStore.save("zh");
-  const { document } = parseHTML(googlePage("test"));
-  document.documentElement.lang = "en";
-  const boot = await bootSearchPage(document, "https://www.google.com/search?q=test", {}, {
-    localeStore, attachScroll: false, watchDom: false,
-    fetchDocument: async () => { throw new Error("offline"); },
-  });
-  await boot.pager.check({ scrollY: 0, viewportHeight: 800, listBottom: 900 });
-  assert.equal(document.querySelector("#bsp-status button").textContent, "重试");
-  await localeStore.save("en");
-  assert.equal(document.querySelector("#bsp-status button").textContent, "Retry");
-  assert.equal(document.documentElement.lang, "en");
-  boot.dispose();
-  await localeStore.save("zh");
-  assert.equal(document.getElementById("bsp-status"), null);
+test("状态条按 locale 显示简繁中文，并保留搜索页 lang", async () => {
+  for (const [locale, label] of [["zh", "重试"], ["zh-Hant", "重試"]]) {
+    const { document } = parseHTML(googlePage("test"));
+    document.documentElement.lang = "en";
+    const boot = await bootSearchPage(document, "https://www.google.com/search?q=test", {}, {
+      localeStore: createLocaleStore(locale), attachScroll: false, watchDom: false,
+      fetchDocument: async () => { throw new Error("offline"); },
+    });
+    await boot.pager.check({ scrollY: 0, viewportHeight: 800, listBottom: 900 });
+    assert.equal(document.querySelector("#bsp-status button").textContent, label);
+    assert.equal(document.documentElement.lang, "en");
+    boot.dispose();
+    assert.equal(document.getElementById("bsp-status"), null);
+  }
 });
 
-test("locale storage 变更监听过滤无关事件并可解除", () => {
-  const listeners = new Set();
-  const storage = { onChanged: {
-    addListener: listener => listeners.add(listener),
-    removeListener: listener => listeners.delete(listener),
-  } };
-  const store = createLocaleStore(storage);
-  const values = [];
-  const unsubscribe = store.subscribe(value => values.push(value));
-  const notify = (changes, area) => { for (const listener of listeners) listener(changes, area); };
-  notify({ uiLocale: { newValue: "zh" } }, "sync");
-  notify({ prefs: { newValue: {} } }, "sync");
-  notify({ uiLocale: { newValue: "en" } }, "session");
-  notify({ uiLocale: { newValue: "en" } }, "local");
-  unsubscribe();
-  assert.equal(listeners.size, 0);
-  assert.deepEqual(values, ["zh", "en"]);
+test("locale 规范化覆盖简体、繁体与回退，并从浏览器界面语言自动识别", () => {
+  assert.equal(normalizeLocale("zh"), "zh");
+  assert.equal(normalizeLocale("zh-CN"), "zh");
+  assert.equal(normalizeLocale("zh-Hans-CN"), "zh");
+  assert.equal(normalizeLocale("zh-SG"), "zh");
+  assert.equal(normalizeLocale("zh-TW"), "zh-Hant");
+  assert.equal(normalizeLocale("zh-HK"), "zh-Hant");
+  assert.equal(normalizeLocale("zh-MO"), "zh-Hant");
+  assert.equal(normalizeLocale("zh-Hant"), "zh-Hant");
+  assert.equal(normalizeLocale("zh-Hant-TW"), "zh-Hant");
+  assert.equal(normalizeLocale("en-US"), "en");
+  assert.equal(normalizeLocale("fr-FR"), "en");
+  assert.equal(normalizeLocale(null), "en");
+  assert.equal(detectLocale({ i18n: { getUILanguage: () => "zh-TW" } }), "zh-Hant");
+  assert.equal(detectLocale({ i18n: { getUILanguage: () => "zh-CN" } }), "zh");
+  assert.equal(detectLocale({ i18n: { getUILanguage: () => "en-GB" } }), "en");
 });
 
 test("默认偏好是自动列模式、自动翻页开", () => {
@@ -353,24 +349,25 @@ test("弹窗可切换列模式和自动翻页，并显示翻页参数", async ()
   });
 });
 
-test("弹窗默认英文并可切换中文", async () => {
-  const store = createMemoryPrefsStore();
-  const localeStore = createLocaleStore();
-  const { document } = parseHTML(popupHtml());
-  const popup = await mountPopup(document, { prefsStore: store, localeStore });
-  assert.equal(DEFAULT_LOCALE, "en");
-  assert.equal(await popup.getLocale(), "en");
-  assert.equal(document.documentElement.lang, "en");
-  assert.equal(document.querySelector("[data-i18n='tagline']").textContent, "Cleaner, more readable search layouts");
-  assert.equal(document.querySelector("[data-i18n='autoPage']").textContent, "Auto page");
-  assert.equal(document.querySelector("[data-locale='en']").getAttribute("aria-pressed"), "true");
-
-  await popup.setLocale("zh");
-  assert.equal(await localeStore.load(), "zh");
-  assert.equal(document.documentElement.lang, "zh-CN");
-  assert.equal(document.querySelector("[data-i18n='tagline']").textContent, "把搜索结果排成更易读的版式");
-  assert.equal(document.querySelector("[data-i18n='autoPage']").textContent, "自动翻页");
-  assert.equal(document.querySelector("[data-locale='zh']").getAttribute("aria-pressed"), "true");
+test("弹窗按 locale 自动显示英文、简体和繁体，且没有切换按钮", async () => {
+  const cases = [
+    ["en", "en", "Cleaner, more readable search layouts", "Auto page"],
+    ["zh", "zh-CN", "把搜索结果排成更易读的版式", "自动翻页"],
+    ["zh-Hant", "zh-Hant", "把搜尋結果排成更易讀的版面", "自動翻頁"],
+  ];
+  for (const [locale, lang, tagline, autoPage] of cases) {
+    const store = createMemoryPrefsStore();
+    const localeStore = createLocaleStore(locale);
+    const { document } = parseHTML(popupHtml());
+    const popup = await mountPopup(document, { prefsStore: store, localeStore });
+    assert.equal(DEFAULT_LOCALE, "en");
+    assert.equal(await popup.getLocale(), locale);
+    assert.equal(document.documentElement.lang, lang);
+    assert.equal(document.documentElement.dataset.locale, locale);
+    assert.equal(document.querySelector("[data-i18n='tagline']").textContent, tagline);
+    assert.equal(document.querySelector("[data-i18n='autoPage']").textContent, autoPage);
+    assert.equal(document.querySelector("button[data-locale]"), null);
+  }
 });
 
 test("清单有弹窗和 storage 权限", () => {

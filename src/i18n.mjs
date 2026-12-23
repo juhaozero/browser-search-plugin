@@ -1,6 +1,6 @@
 export const DEFAULT_LOCALE = "en";
 
-/** @typedef {"en" | "zh"} Locale */
+/** @typedef {"en" | "zh" | "zh-Hant"} Locale */
 
 /** @type {Record<Locale, Record<string, string>>} */
 export const MESSAGES = {
@@ -102,9 +102,6 @@ export const MESSAGES = {
     reading: "Reading",
     autoPage: "Auto page",
     autoPageDesc: "Load the next page at the bottom",
-    langEn: "EN",
-    langZh: "中文",
-    langLabel: "Language",
     pagesLoaded: "Pages added: {count}",
     pageLoading: "Loading next page…",
     pageFailed: "Could not load results. Try again.",
@@ -234,9 +231,6 @@ export const MESSAGES = {
     reading: "阅读",
     autoPage: "自动翻页",
     autoPageDesc: "滚到底部时加载下一页结果",
-    langEn: "EN",
-    langZh: "中文",
-    langLabel: "语言",
     pagesLoaded: "已追加 {count} 页",
     pageLoading: "正在加载下一页…",
     pageFailed: "加载失败，请重试",
@@ -268,6 +262,135 @@ export const MESSAGES = {
     autoContinue: "每批加载后自动继续",
     autoContinueHint: "关闭时到批次上限暂停；开启后接近底部会继续加载。",
   },
+  "zh-Hant": {
+    onboardingLabel: "快速上手",
+    onboardingLayout: "並排顯示結果",
+    onboardingPaging: "捲動自動翻頁",
+    onboardingCleanup: "摺疊相關問題",
+    onboardingTry: "一鍵開啟雙欄並預覽",
+    onboardingSkip: "略過",
+    onboardingStarting: "正在開啟預覽…",
+    onboardingFailed: "無法連線至 SearchLayout，請重新開啟彈窗再試。",
+    onboardingPreviewFailed: "雙欄已開啟，但無法開啟 Bing，請重試。",
+    onboardingStorageFailed: "無法儲存變更，請重試。",
+    presetsLabel: "閱讀預設",
+    presetSimple: "簡潔",
+    presetReading: "專注閱讀",
+    presetMinimal: "極簡干擾",
+    presetCustom: "自訂",
+    advanced: "更多設定",
+    tabContent: "內容",
+    tabDomains: "網域",
+    tabAppearance: "外觀",
+    tabPaging: "翻頁",
+    tabNavigation: "導覽",
+    pagingMovedHint: "自動翻頁開關在「版面」卡片。",
+    cleanResults: "精簡結果頁",
+    collapsePaa: "摺疊「大家還在問」",
+    collapseVideos: "摺疊影片輪播",
+    collapseSnippets: "摺疊精選摘要",
+    blocksHint: "各類內容獨立控制，摺疊後仍可在頁面展開。",
+    domainApplyFailed: "無法儲存封鎖網域，請重試。",
+    prefsSaveFailed: "設定儲存失敗。修改任意設定或選擇預設即可重試。",
+    prefsSaveLocal: "已儲存到本機，未同步。",
+    helpTitle: "版面沒有生效？",
+    helpIntro: "開啟 Google、Bing、百度或 DuckDuckGo 的搜尋結果頁，再檢查目前分頁。",
+    helpStepReload: "重新整理一次結果頁，尤其是在更新或重新載入擴充功能之後。",
+    helpStepSettings: "確認欄模式不是「原始」，並已在 chrome://extensions 中啟用擴充功能。",
+    helpStepEngine: "搜尋引擎有時會改版。如果檢查發現診斷代碼，請回報給我們。",
+    helpCheck: "檢查目前分頁",
+    helpChecking: "正在檢查目前分頁…",
+    helpReport: "回報問題",
+    helpCopy: "複製診斷資訊",
+    helpCopied: "診斷資訊已複製，可貼到問題回報中。",
+    helpCopyFailed: "複製失敗，請重試。",
+    helpActive: "版面已生效：{engine}，{mode}。",
+    helpUnknownEngine: "搜尋引擎",
+    helpNoResults: "找不到結果容器，搜尋引擎可能已經改版。",
+    helpStillLoading: "頁面仍在載入，請稍後再檢查。",
+    helpInactive: "頁面已載入，但目前沒有自訂版面。如果你選的是「原始」，這是正常的；否則請重新整理頁面再試。",
+    helpNotSearch: "目前分頁不是支援的搜尋結果頁，或擴充功能剛剛重新載入。請重新整理頁面後再試。",
+    helpNoTab: "找不到目前分頁，請開啟搜尋結果頁後再試。",
+    helpUnavailable: "這裡無法檢查版面，請在搜尋結果頁開啟彈窗。",
+    helpCheckFailed: "無法檢查目前分頁，請重新整理頁面後再試。",
+    restoreTitle: "重設",
+    restoreDefaults: "恢復預設設定",
+    restoreConfirm: "再次點擊確認重設",
+    restoreConfirmHint: "這也會清除封鎖網域。",
+    restoreDone: "已恢復預設設定。",
+    domainTitle: "封鎖網域",
+    domainLabel: "網域（包含子網域）",
+    domainHelp: "以空格或逗號分隔，例如 pinterest.com、zhihu.com。對所有搜尋頁長期生效，重新整理後仍然保留，不上傳任何資料。",
+    domainApply: "套用",
+    domainClear: "恢復全部",
+    domainInvalid: "請輸入有效網域，不含路徑或萬用字元。",
+    domainTooMany: "網域過多（{count} 個），請減少到 200 個以內。",
+    domainCount: "已封鎖 {count} 個網域",
+    foldedPaa: "大家還在問 — 展開查看",
+    foldedVideos: "影片輪播 — 展開查看",
+    foldedSnippets: "精選摘要 — 展開查看",
+    browsing: "結果與導覽",
+    resultOpenMode: "結果標題開啟方式",
+    openOriginal: "保持引擎預設",
+    openCurrent: "目前分頁",
+    openNew: "新分頁",
+    openBackground: "背景分頁",
+    openHint: "新分頁／背景分頁會保留結果頁；組合鍵點擊仍遵循瀏覽器行為。",
+    pinRelated: "底部固定相關搜尋",
+    emphasizeSite: "強化網站圖示與網域",
+    dimVisited: "弱化已造訪連結顏色",
+    visitedHint: "不讀取瀏覽記錄；新分頁／背景分頁成功開啟後會在目前頁面標記，重新整理後清除。",
+    relatedSearches: "相關搜尋",
+    openFailed: "開啟分頁失敗，請再次點擊標題，或使用瀏覽器的連結選單。",
+    tagline: "把搜尋結果排成更易讀的版面",
+    layout: "版面",
+    layoutHint: "立即生效",
+    actionTitle: "SearchLayout · {mode}",
+    openGitHub: "SearchLayout",
+    modeAuto: "自動",
+    modeAutoDesc: "寬螢幕雙欄，窄螢幕單欄",
+    modeOriginal: "原始",
+    modeOriginalDesc: "不改引擎排版",
+    modeSingle: "單欄",
+    modeSingleDesc: "卡片縱向堆疊",
+    modeSingleCenter: "單欄置中",
+    modeSingleCenterDesc: "閱讀寬度更舒適",
+    modeDouble: "雙欄",
+    modeDoubleDesc: "寬螢幕並排瀏覽",
+    reading: "閱讀",
+    autoPage: "自動翻頁",
+    autoPageDesc: "捲到底部時載入下一頁結果",
+    pagesLoaded: "已追加 {count} 頁",
+    pageLoading: "正在載入下一頁…",
+    pageFailed: "載入失敗，請重試",
+    pageLimit: "已暫停自動載入",
+    pageEnd: "沒有更多新結果",
+    pageRetry: "重試",
+    pageMore: "繼續載入",
+    pageTop: "返回頂部",
+    appearance: "閱讀外觀",
+    cardDensity: "卡片密度",
+    densityCompact: "緊湊",
+    densityComfortable: "舒適",
+    densityRelaxed: "寬鬆",
+    maxColumnWidth: "最大單欄寬度（px）",
+    widthHint: "留空為自動；每欄 320–1600px",
+    visibility: "側欄、AI 與廣告",
+    googleSidebar: "顯示 Google 右欄和 AI 來源卡",
+    bingSidebar: "顯示 Bing 右欄",
+    showAI: "顯示 Google AI 概覽",
+    adsMode: "頂部／底部廣告",
+    adsOriginal: "保持原樣",
+    adsCollapse: "摺疊",
+    adsDim: "弱化",
+    adsHint: "僅在本機處理，摺疊後仍可展開查看。",
+    foldedAds: "廣告 — 展開查看",
+    pagingOptions: "翻頁設定",
+    pagesPerBatch: "每批頁數",
+    nearBottomPx: "距底部距離（px）",
+    autoContinue: "每批載入後自動繼續",
+    autoContinueHint: "關閉時到批次上限暫停；開啟後接近底部會繼續載入。",
+  },
 };
 
 /**
@@ -275,7 +398,26 @@ export const MESSAGES = {
  * @returns {Locale}
  */
 export function normalizeLocale(raw) {
-  return raw === "zh" ? "zh" : DEFAULT_LOCALE;
+  if (typeof raw !== "string") return DEFAULT_LOCALE;
+  const value = raw.trim().replace(/_/g, "-");
+  if (/^zh(?:-(?:hant|cht|tw|hk|mo)(?:-|$))/i.test(value)) return "zh-Hant";
+  if (/^zh(?:-|$)/i.test(value)) return "zh";
+  return DEFAULT_LOCALE;
+}
+
+/**
+ * @param {{ i18n?: { getUILanguage?: () => string } } | null} [api]
+ * @returns {Locale}
+ */
+export function detectLocale(api) {
+  let raw;
+  try {
+    raw = api?.i18n?.getUILanguage?.();
+  } catch {
+    // Extension context may be unavailable.
+  }
+  if (!raw && typeof navigator !== "undefined") raw = navigator.language;
+  return normalizeLocale(raw);
 }
 
 /**
@@ -294,7 +436,7 @@ export function t(locale, key) {
 export function applyLocale(document, locale) {
   const normalized = normalizeLocale(locale);
   const root = document.documentElement;
-  root.lang = normalized === "zh" ? "zh-CN" : "en";
+  root.lang = normalized === "zh" ? "zh-CN" : normalized === "zh-Hant" ? "zh-Hant" : "en";
   root.dataset.locale = normalized;
 
   for (const node of document.querySelectorAll("[data-i18n]")) {
@@ -303,84 +445,17 @@ export function applyLocale(document, locale) {
     node.textContent = t(normalized, key);
   }
 
-  for (const btn of document.querySelectorAll("[data-locale]")) {
-    const value = btn.getAttribute("data-locale");
-    const active = value === normalized;
-    btn.setAttribute("aria-pressed", active ? "true" : "false");
-    btn.classList.toggle("is-active", active);
-  }
-
-  const langGroup = document.querySelector(".bsp-lang");
-  if (langGroup) langGroup.setAttribute("aria-label", t(normalized, "langLabel"));
   document.getElementById("bsp-onboarding")?.setAttribute("aria-label", t(normalized, "onboardingLabel"));
 }
 
 /**
- * @param {typeof chrome.storage} [storage]
- * @param {Locale} [fallback]
+ * @param {Locale} [locale]
  */
-export function createLocaleStore(storage, fallback = DEFAULT_LOCALE) {
-  if (!storage) {
-    let value = fallback;
-    const listeners = new Set();
-    return {
-      async load() {
-        return value;
-      },
-      /**
-       * @param {unknown} next
-       */
-      async save(next) {
-        value = normalizeLocale(next);
-        for (const listener of listeners) listener(value);
-        return value;
-      },
-      subscribe(listener) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-    };
-  }
-
+export function createLocaleStore(locale = DEFAULT_LOCALE) {
+  const value = normalizeLocale(locale);
   return {
-    subscribe(listener) {
-      const onChanged = (changes, area) => {
-        if ((area === "sync" || area === "local") && changes.uiLocale) {
-          listener(normalizeLocale(changes.uiLocale.newValue));
-        }
-      };
-      storage.onChanged.addListener(onChanged);
-      return () => {
-        try { storage.onChanged.removeListener(onChanged); } catch { /* Context may be invalidated. */ }
-      };
-    },
     async load() {
-      try {
-        const sync = await storage.sync.get("uiLocale");
-        if (sync?.uiLocale) return normalizeLocale(sync.uiLocale);
-      } catch {
-        // sync unavailable
-      }
-      try {
-        const local = await storage.local.get("uiLocale");
-        if (local?.uiLocale) return normalizeLocale(local.uiLocale);
-      } catch {
-        // local unavailable
-      }
-      return fallback;
-    },
-    /**
-     * @param {unknown} next
-     */
-    async save(next) {
-      const uiLocale = normalizeLocale(next);
-      try {
-        await storage.sync.set({ uiLocale });
-        return uiLocale;
-      } catch {
-        await storage.local.set({ uiLocale });
-        return uiLocale;
-      }
+      return value;
     },
   };
 }

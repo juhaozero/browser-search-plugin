@@ -148,12 +148,12 @@ try {
     await installedPage.waitForFunction(() => /重试|Retry/.test(document.querySelector("#bsp-status")?.textContent ?? ""), { polling: 100, timeout: 20000 });
     packaged.checks.push("scroll-triggered-failure");
     await installedPage.evaluate(() => { document.documentElement.lang = "en"; });
-    await popup.evaluate(() => chrome.storage.sync.set({ uiLocale: "zh" }));
-    await installedPage.waitForFunction(() => document.querySelector("#bsp-status button")?.textContent === "重试", { polling: 100 });
-    await popup.evaluate(() => chrome.storage.sync.set({ uiLocale: "en" }));
-    await installedPage.waitForFunction(() => document.querySelector("#bsp-status button")?.textContent === "Retry", { polling: 100 });
+    const uiLanguage = await popup.evaluate(() => chrome.i18n.getUILanguage());
+    const expectedRetry = /^zh(?:[-_](?:hant|cht|tw|hk|mo)(?:-|$))/i.test(uiLanguage) ? "重試"
+      : /^zh(?:-|$)/i.test(uiLanguage) ? "重试" : "Retry";
+    await installedPage.waitForFunction(label => document.querySelector("#bsp-status button")?.textContent === label, { polling: 100 }, expectedRetry);
     assert.equal(await installedPage.evaluate(() => document.documentElement.lang), "en");
-    packaged.checks.push("locale-live-status");
+    packaged.checks.push("locale-status");
     failRequest = false;
     await installedPage.locator("#bsp-status button").filter(button => /Retry|重试/.test(button.textContent)).click();
     await installedPage.waitForFunction(() => /没有更多新结果|No more new results|已追加 [1-9]|Pages added: [1-9]/.test(document.querySelector("#bsp-status")?.textContent ?? ""), { polling: 100, timeout: 20000 });

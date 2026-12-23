@@ -114,6 +114,9 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
     await page.evaluate(() => {
       window.controlsStored = {};
       window.chrome = {
+        i18n: {
+          getUILanguage: () => "zh-CN",
+        },
         runtime: {
           id: "test-extension",
           getManifest: () => ({ version: "1.0.7" }),
@@ -187,8 +190,8 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
     });
     await page.waitForFunction(() => controlsStored.prefs?.maxColumnWidth === 540);
     assert.equal(await page.evaluate(() => controlsStored.prefs.cardDensity), "compact");
-    await page.click("[data-locale='zh']");
-    await page.waitForFunction(() => document.documentElement.lang === "zh-CN");
+    assert.equal(await page.$eval("html", el => el.lang), "zh-CN");
+    assert.equal(await page.$("button[data-locale]"), null);
     assert.equal(await page.$eval('[name="autoPage"]', el => Boolean(el.closest(".bsp-layout"))), true);
     assert.equal(await page.$$eval("#bsp-tabs [role='tab']", tabs => tabs.length), 5);
     await page.click("#bsp-tab-content");

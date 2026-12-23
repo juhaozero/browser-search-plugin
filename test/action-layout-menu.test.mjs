@@ -18,8 +18,8 @@ import { DEFAULT_PREFS } from "../src/preferences.mjs";
 function createApi(initial = {}) {
   const syncValues = {
     prefs: { ...DEFAULT_PREFS, ...(initial.prefs ?? {}) },
-    uiLocale: initial.uiLocale ?? "en",
   };
+  const language = initial.language ?? "en";
   const localValues = {};
   /** @type {object[]} */
   const menus = [];
@@ -66,6 +66,9 @@ function createApi(initial = {}) {
     getTitle: () => title,
     listeners,
     api: {
+      i18n: {
+        getUILanguage: () => language,
+      },
       runtime: {
         onInstalled: {
           addListener(listener) {
@@ -111,9 +114,10 @@ test("menu ids map to the column modes in popup order", () => {
   assert.equal(columnModeFromMenuId("other"), null);
 });
 
-test("action title follows uiLocale and current mode", () => {
+test("action title follows locale and current mode", () => {
   assert.equal(actionTitleFor("en", "double"), "SearchLayout · Dual");
   assert.equal(actionTitleFor("zh", "single-center"), "SearchLayout · 单列居中");
+  assert.equal(actionTitleFor("zh-Hant", "single-center"), "SearchLayout · 單欄置中");
   assert.equal(actionTitleFor("zh", "auto"), "SearchLayout · 自动");
   assert.equal(actionTitleFor("en", "nope"), "SearchLayout · Auto");
 });
@@ -121,12 +125,11 @@ test("action title follows uiLocale and current mode", () => {
 test("refresh builds radio action menus and sets the hover title", async () => {
   const { api, menus, getTitle, syncValues } = createApi({
     prefs: { columnMode: "single" },
-    uiLocale: "zh",
   });
   const result = await refreshActionLayoutMenu(api, {
     load: async () => syncValues.prefs,
   }, {
-    load: async () => syncValues.uiLocale,
+    load: async () => "zh",
   });
   assert.equal(result.mode, "single");
   assert.equal(getTitle(), "SearchLayout · 单列");
@@ -167,24 +170,20 @@ test("choosing a menu item saves only columnMode and can no-op the current mode"
 test("register wires install, storage changes, and clicks", async () => {
   const { api, menus, createdTabs, getTitle, listeners, syncValues } = createApi({
     prefs: { columnMode: "single-center" },
-    uiLocale: "en",
+    language: "zh-Hant",
   });
   registerActionLayoutMenu(api);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(menus.some((item) => item.id === "bsp-column-single-center" && item.checked), true);
-  assert.equal(getTitle(), "SearchLayout · Centered");
+  assert.equal(getTitle(), "SearchLayout · 單欄置中");
 
   for (const listener of listeners.clicked) listener({ menuItemId: "bsp-column-double" });
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(syncValues.prefs.columnMode, "double");
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(getTitle(), "SearchLayout · Dual");
+  assert.equal(getTitle(), "SearchLayout · 雙欄");
   assert.equal(menus.find((item) => item.id === "bsp-column-double")?.checked, true);
-
-  await api.storage.sync.set({ uiLocale: "zh" });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(getTitle(), "SearchLayout · 双列");
-  assert.equal(menus.find((item) => item.id === "bsp-column-double")?.title, "双列");
+  assert.equal(menus.find((item) => item.id === "bsp-column-double")?.title, "雙欄");
 
   for (const listener of listeners.clicked) listener({ menuItemId: GITHUB_MENU_ID });
   await new Promise((resolve) => setTimeout(resolve, 0));

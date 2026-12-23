@@ -47,7 +47,7 @@ export function createAutoPager(options) {
   let tip = null;
   let pageLimit = config.pagesPerBatch;
   let status = "loaded";
-  let locale = normalizeLocale(options.locale ?? DEFAULT_LOCALE);
+  const locale = normalizeLocale(options.locale ?? DEFAULT_LOCALE);
   const statusKeys = { loading: "pageLoading", failed: "pageFailed", limit: "pageLimit", end: "pageEnd" };
   /** @type {AbortController | null} */
   let inflight = null;
@@ -57,11 +57,6 @@ export function createAutoPager(options) {
   const api = {
     get enabled() {
       return enabled;
-    },
-    setLocale(value) {
-      if (disposed) return;
-      locale = normalizeLocale(value);
-      if (tip && !tip.hidden) renderStatus();
     },
     setEnabled(value) {
       enabled = Boolean(value);

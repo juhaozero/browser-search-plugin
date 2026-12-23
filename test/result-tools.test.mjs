@@ -8,19 +8,19 @@ import { openResultTab, safeWebUrl } from "../src/result-tabs.mjs";
 import { DEFAULT_PREFS, normalizePrefs, createMemoryPrefsStore } from "../src/preferences.mjs";
 import { mountPopup, paint, readForm } from "../src/popup.mjs";
 import { bootSearchPage } from "../src/boot.mjs";
+import { createLocaleStore } from "../src/i18n.mjs";
 import { searchPage, resultMarkup } from "./fixtures/search-page.mjs";
 
 const base = "https://www.google.com/search?q=test";
 const prefs = { ...DEFAULT_PREFS, autoPage: false, pinRelated: true, emphasizeSite: true, dimVisited: true, resultOpenMode: "background" };
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
-test("打开方式偏好校验、弹窗保存和语言切换", async () => {
+test("打开方式偏好校验、弹窗保存和中文文案", async () => {
   assert.deepEqual(normalizePrefs({ resultOpenMode: "bad", pinRelated: 1, emphasizeSite: "yes", dimVisited: null }), DEFAULT_PREFS);
   const { document } = parseHTML(readFileSync("extension/popup.html", "utf8"));
   const store = createMemoryPrefsStore(prefs);
-  const popup = await mountPopup(document, { prefsStore: store });
+  const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore("zh") });
   assert.deepEqual(readForm(document), prefs);
-  await popup.setLocale("zh");
   assert.equal(document.querySelector('[data-i18n="pinRelated"]').textContent, "底部固定相关搜索");
   for (const mode of ["original", "current", "new-tab", "background"]) {
     paint(document, { ...prefs, resultOpenMode: mode });

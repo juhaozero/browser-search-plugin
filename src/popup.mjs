@@ -1,4 +1,4 @@
-import { applyLocale, createLocaleStore, DEFAULT_LOCALE, normalizeLocale, t } from "./i18n.mjs";
+import { applyLocale, createLocaleStore, DEFAULT_LOCALE, detectLocale, t } from "./i18n.mjs";
 import { DEFAULT_PREFS, PREF_PRESETS, applyPreset, createChromePrefsStore, normalizePrefs } from "./preferences.mjs";
 import { mountPopupDomains } from "./popup-domains.mjs";
 import { finishOnboarding, hasPendingOnboarding } from "./onboarding.mjs";
@@ -11,7 +11,7 @@ import { finishOnboarding, hasPendingOnboarding } from "./onboarding.mjs";
  *     save: (prefs: object) => Promise<object>,
  *     saveWithStatus?: (prefs: object) => Promise<{ prefs: object, synced: boolean }>,
  *   },
- *   localeStore?: { load: () => Promise<string>, save: (locale: string) => Promise<string> },
+ *   localeStore?: { load: () => Promise<string> },
  * }} [deps]
  */
 export async function mountPopup(document, deps = {}) {
@@ -21,14 +21,11 @@ export async function mountPopup(document, deps = {}) {
 
   const guide = document.getElementById("bsp-onboarding");
   const showGuide = Boolean(guide && api?.runtime && await hasPendingOnboarding(api.storage?.local));
-  const browserLocale = showGuide ? api?.i18n?.getUILanguage() : undefined;
-  const fallbackLocale = /^zh(?:-|$)/i.test(browserLocale ?? "") ? "zh" : DEFAULT_LOCALE;
-  const localeStore = deps.localeStore
-    ?? createLocaleStore(api?.storage, fallbackLocale);
+  const localeStore = deps.localeStore ?? createLocaleStore(detectLocale(api));
 
   const [prefs, locale] = await Promise.all([store.load(), localeStore.load()]);
   paint(document, prefs);
-  applyLocale(document, normalizeLocale(locale));
+  applyLocale(document, locale);
   const form = document.getElementById("bsp-prefs");
   if (!form) throw new Error("弹窗缺少表单");
   const saveError = document.getElementById("bsp-prefs-save-error");
@@ -112,7 +109,7 @@ export async function mountPopup(document, deps = {}) {
     void restoreDefaults().catch(() => {});
   });
 
-  const helpCheck = mountLayoutCheck(document, api);
+  mountLayoutCheck(document, api);
   mountTabs(document);
   mountHelpToggle(document);
 
@@ -156,16 +153,6 @@ export async function mountPopup(document, deps = {}) {
     button.addEventListener("click", () => {
       paint(document, applyPreset(readForm(document), button.dataset.preset));
       saveFromForm();
-    });
-  }
-
-  for (const btn of document.querySelectorAll("[data-locale]")) {
-    btn.addEventListener("click", () => {
-      const next = normalizeLocale(btn.getAttribute("data-locale"));
-      applyLocale(document, next);
-      domains?.render();
-      helpCheck.refresh();
-      void localeStore.save(next);
     });
   }
 
@@ -216,15 +203,6 @@ export async function mountPopup(document, deps = {}) {
     },
     async getLocale() {
       return localeStore.load();
-    },
-    /**
-     * @param {string} next
-     */
-    async setLocale(next) {
-      const saved = await localeStore.save(next);
-      applyLocale(document, saved);
-      domains?.render();
-      return saved;
     },
   };
 }
@@ -297,7 +275,7 @@ function mountHelpToggle(document) {
  */
 function mountLayoutCheck(document, api) {
   const section = document.getElementById("bsp-help");
-  if (!section) return { refresh() {} };
+  if (!section) return;
   const check = document.getElementById("bsp-help-check");
   const copy = document.getElementById("bsp-help-copy");
   const status = document.getElementById("bsp-help-status");
@@ -411,12 +389,6 @@ function mountLayoutCheck(document, api) {
 
   check?.addEventListener("click", () => { void checkTab(); });
   copy?.addEventListener("click", () => { void copyDiagnostics(); });
-
-  return {
-    refresh() {
-      renderStatus();
-    },
-  };
 }
 
 /**
