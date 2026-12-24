@@ -73,7 +73,7 @@ export function waitForResultsShell(document, timeoutMs = 1500) {
 
   return new Promise((resolve) => {
     let settled = false;
-    /** @type {{ disconnect: () => void } | null} */
+    /** @type {MutationObserver | null} */
     let observer = null;
     /** @type {ReturnType<typeof setInterval> | 0} */
     let poll = 0;

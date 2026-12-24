@@ -3,18 +3,23 @@ import { DEFAULT_LOCALE, normalizeLocale, t } from "./i18n.mjs";
 import { DEFAULT_PREFS, normalizePrefs } from "./preferences.mjs";
 import { duckDuckGoResultsList } from "./duckduckgo.mjs";
 import { BAIDU_HOSTS, BING_HOSTS, GOOGLE_HOSTS } from "./search-hosts.mjs";
+import { MAX_RENDERED_RESULTS } from "./result-limits.mjs";
 
 const NEAR_BOTTOM_PX = DEFAULT_PREFS.nearBottomPx;
+// Keep long-running auto-page sessions bounded so the result DOM and repeated
+// refresh scans cannot grow without limit.
+export { MAX_RENDERED_RESULTS };
 
 /**
  * @param {{
  *   document: Document,
  *   session: {
- *     ingest?: (doc: Document) => { added: number, stopped: boolean },
+ *     ingest?: (doc: Document) => { added: number, stopped: boolean, resultLimit?: boolean },
  *     nextControl?: () => HTMLButtonElement | null,
  *     isAtEnd?: () => boolean,
- *     loadNext?: (button: HTMLButtonElement, signal?: AbortSignal) => Promise<{ added: number, stopped: boolean }>,
+ *     loadNext?: (button: HTMLButtonElement, signal?: AbortSignal) => Promise<{ added: number, stopped: boolean, resultLimit?: boolean }>,
  *     appendedPages: number,
+ *     items?: readonly Element[],
  *     autoPage: boolean,
  *   },
  *   url: string,
@@ -48,7 +53,9 @@ export function createAutoPager(options) {
   let pageLimit = config.pagesPerBatch;
   let status = "loaded";
   const locale = normalizeLocale(options.locale ?? DEFAULT_LOCALE);
-  const statusKeys = { loading: "pageLoading", failed: "pageFailed", limit: "pageLimit", end: "pageEnd" };
+  const statusKeys = {
+    loading: "pageLoading", failed: "pageFailed", limit: "pageLimit", end: "pageEnd", resultLimit: "pageResultLimit",
+  };
   /** @type {AbortController | null} */
   let inflight = null;
 
@@ -90,6 +97,7 @@ export function createAutoPager(options) {
     continueLoading,
     async check(metrics) {
       if (disposed || !enabled || !session.autoPage || busy) return { fetched: false };
+      if ((session.items?.length ?? 0) >= MAX_RENDERED_RESULTS) return finish("resultLimit");
       if (status !== "end" && session.appendedPages > 0 && session.isAtEnd?.()) return finish();
       if (status === "end" && session.nextControl?.()) {
         stopped = session.appendedPages >= pageLimit;
@@ -143,13 +151,18 @@ export function createAutoPager(options) {
 
   async function loadNext() {
     if (disposed) return { fetched: false };
+    if ((session.items?.length ?? 0) >= MAX_RENDERED_RESULTS) {
+      return finish("resultLimit");
+    }
     if (session.appendedPages >= pageLimit) {
       stopped = true;
       showTip("limit");
       return { fetched: false, stopped: true };
     }
     const nativeControl = session.nextControl?.();
-    if (session.loadNext && !nativeControl) return { fetched: false };
+    if (session.loadNext && !nativeControl) {
+      return session.isAtEnd?.() ? finish() : { fetched: false };
+    }
     const next = session.loadNext ? null : nextPageUrl(currentUrl, currentDocument);
     if (!nativeControl && !next) {
       noNextLink = true;
@@ -187,7 +200,7 @@ export function createAutoPager(options) {
       }
       if (config.autoContinue && session.appendedPages >= pageLimit) pageLimit += config.pagesPerBatch;
       stopped = result.stopped || session.appendedPages >= pageLimit;
-      showTip(result.stopped ? "end" : stopped ? "limit" : "loaded");
+      showTip(result.resultLimit ? "resultLimit" : result.stopped ? "end" : stopped ? "limit" : "loaded");
       if (!enabled || !session.autoPage) return { fetched: false };
       if (config.autoContinue && session.appendedPages > previousPages && !stopped) queueMicrotask(() => { void api.check(); });
       return { ...result, fetched: result.added > 0, stopped };
@@ -203,10 +216,12 @@ export function createAutoPager(options) {
     }
   }
 
-  function finish() {
+  function finish(nextStatus = "end") {
     stopped = true;
-    showTip("end");
-    return { fetched: false, stopped: true };
+    showTip(nextStatus);
+    return nextStatus === "resultLimit"
+      ? { fetched: false, stopped: true, resultLimit: true }
+      : { fetched: false, stopped: true };
   }
 
   function showTip(nextStatus) {
@@ -276,11 +291,12 @@ export function createAutoPager(options) {
         ?? document.getElementById("pnnext")
         ?? document.querySelector("#b_results > .b_pag");
       const anchor = page?.closest("li.b_pag") ?? page;
-      if (anchor?.parentNode?.tagName === "OL" || anchor?.parentNode?.tagName === "UL") {
+      const anchorParent = /** @type {Element | null} */ (anchor?.parentNode ?? null);
+      if (anchorParent?.tagName === "OL" || anchorParent?.tagName === "UL") {
         // 必应分页位于列表内，状态区放在列表外以保持 HTML 结构合法。
-        anchor.parentNode.after(tip);
+        anchorParent.after(tip);
       }
-      else if (anchor?.parentNode) anchor.parentNode.insertBefore(tip, anchor);
+      else if (anchorParent && anchor) anchorParent.insertBefore(tip, anchor);
       else if (document.getElementById("web_content_wrapper")) document.getElementById("web_content_wrapper").after(tip);
       else document.body.appendChild(tip);
     }

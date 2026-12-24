@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseHTML } from "linkedom";
-import { createAutoPager, fetchHtmlDocument } from "../src/auto-page.mjs";
+import { createAutoPager, fetchHtmlDocument, MAX_RENDERED_RESULTS } from "../src/auto-page.mjs";
 import { createSearchSession } from "../src/search-session.mjs";
 
 const near = { scrollY: 0, viewportHeight: 800, listBottom: 900 };
@@ -95,6 +95,24 @@ test("没有新结果时显示停止原因且不提供继续按钮", async () =>
     assert.equal(document.querySelector("#bsp-status button"), null);
     assert.equal((await pager.continueLoading()).fetched, false);
   } finally { pager.dispose(); session.dispose(); }
+});
+
+test("结果数量达到上限后停止自动翻页，避免无限增长", async () => {
+  const { document, session } = setup(async () => page(1));
+  const boundedSession = { ...session, items: Array.from({ length: MAX_RENDERED_RESULTS }) };
+  const pager = createAutoPager({
+    document, session: boundedSession, url, locale: "zh",
+    fetchDocument: async () => page(1),
+  });
+  try {
+    const result = await pager.check(near);
+    assert.equal(result.stopped, true);
+    assert.equal(result.resultLimit, true);
+    assert.match(document.querySelector(".bsp-status-message").textContent, /结果数量上限/);
+  } finally {
+    pager.dispose();
+    session.dispose();
+  }
 });
 
 test("关闭自动翻页后不接入未完成请求，释放后旧按钮不再触发请求", async () => {

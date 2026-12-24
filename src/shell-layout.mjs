@@ -69,7 +69,7 @@ function shellStructure(document) {
   if (!shell) return "";
   return [...shell.children].map((child) => {
     if (!shellNodes.has(child)) shellNodes.set(child, ++shellNodeId);
-    return `${shellNodes.get(child)}:${isDisplayed(child)}`;
+    return `${shellNodes.get(child)}:${isDisplayed(/** @type {HTMLElement} */ (child))}`;
   }).join("|");
 }
 
@@ -401,6 +401,7 @@ function neutralizePageLeftBias(document) {
  * @param {Document} document
  */
 function expandLayoutRoots(document) {
+  /** @type {(string | HTMLElement)[]} */
   const roots = ["main", "cnt", "rcnt"];
   const bingMain = document.querySelector("#b_content > main");
   if (bingMain && isElement(bingMain)) {
@@ -412,14 +413,14 @@ function expandLayoutRoots(document) {
     const el = typeof idOrEl === "string" ? document.getElementById(idOrEl) : idOrEl;
     if (!el) continue;
     stampCentered(el);
-    el.style.setProperty("width", "100%", "important");
-    el.style.setProperty("max-width", "100%", "important");
-    el.style.setProperty("min-width", "0", "important");
-    el.style.setProperty("margin-left", "0", "important");
-    el.style.setProperty("margin-right", "0", "important");
-    el.style.setProperty("padding-left", "0", "important");
-    el.style.setProperty("padding-right", "0", "important");
-    el.style.setProperty("box-sizing", "border-box", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("width", "100%", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("max-width", "100%", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("min-width", "0", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("margin-left", "0", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("margin-right", "0", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("padding-left", "0", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("padding-right", "0", "important");
+    /** @type {HTMLElement} */ (el).style.setProperty("box-sizing", "border-box", "important");
   }
 }
 
@@ -430,15 +431,16 @@ function clearCenteredLayout(document) {
   clearOverviews(document);
   restoreSearchField(document);
   for (const el of document.querySelectorAll("[data-bsp-centered]")) {
+    const element = /** @type {HTMLElement} */ (el);
     for (const prop of CENTERED_STYLE_PROPS) {
-      el.style.removeProperty(prop);
+      element.style.removeProperty(prop);
     }
-    delete el.dataset.bspCentered;
-    delete el.dataset.bspPlaced;
-    delete el.dataset.bspNavTrailing;
-    delete el.dataset.bspNavInner;
-    delete el.dataset.bspNavSpacer;
-    delete el.dataset.bspNavScrollkill;
+    delete element.dataset.bspCentered;
+    delete element.dataset.bspPlaced;
+    delete element.dataset.bspNavTrailing;
+    delete element.dataset.bspNavInner;
+    delete element.dataset.bspNavSpacer;
+    delete element.dataset.bspNavScrollkill;
   }
   const root = document.documentElement;
   delete root.dataset.bspShellStructure;
@@ -448,9 +450,9 @@ function clearCenteredLayout(document) {
   root.style.removeProperty("--bsp-native-offset");
   for (const bar of document.querySelectorAll("[data-bsp-native-bar]")) {
     bar.removeAttribute("data-bsp-native-bar");
-    bar.style.removeProperty("--bsp-native-bar-offset");
+    /** @type {HTMLElement} */ (bar).style.removeProperty("--bsp-native-bar-offset");
   }
-  const box = document.getElementById("bsp-results");
+  const box = /** @type {HTMLElement | null} */ (document.getElementById("bsp-results"));
   if (!box) return;
   box.style.width = "";
   box.style.maxWidth = "";

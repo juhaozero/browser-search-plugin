@@ -1,13 +1,12 @@
 import { DUCKDUCKGO_HOST } from "./search-hosts.mjs";
 import { resolveColumnMode } from "./preferences.mjs";
+import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
+import { MAX_RENDERED_RESULTS } from "./result-limits.mjs";
 
-const RESULTS_LIST = "ol.react-results--main";
-const ORGANIC_ITEM = 'li[data-layout="organic"]';
-const TITLE_LINK = 'a[data-testid="result-title-a"][href]';
-const MORE_RESULTS = "button#more-results";
+const { resultsList: RESULTS_LIST, organicItem: ORGANIC_ITEM, titleLink: TITLE_LINK,
+  moreResults: MORE_RESULTS, endMessage: END_MESSAGE, endText: END_TEXT,
+  ignoreEndText: IGNORE_END_TEXT } = ENGINE_SELECTORS.duckduckgo;
 const DUPLICATE = "data-bsp-duplicate-result";
-// shortcut: DuckDuckGo's end-of-results message has no stable test ID.
-const END_MESSAGE = ".uj_CxKzm9Q64HapimO_s";
 
 export function isDuckDuckGoWeb(url) {
   return url.protocol === "https:" && url.hostname === DUCKDUCKGO_HOST && url.pathname === "/"
@@ -28,10 +27,31 @@ export function createDuckDuckGoSession(document, prefs) {
   let autoPage = prefs.autoPage ?? true;
   let appendedPages = 0;
   const duplicates = new Map();
+  const overflowItems = new Set();
 
-  function items() {
+  function rawItems() {
     return [...document.querySelectorAll(`${RESULTS_LIST} > ${ORGANIC_ITEM}`)]
       .filter(item => !duplicates.has(item) && duckDuckGoTitleLink(item));
+  }
+
+  function cappedItems() {
+    const all = rawItems();
+    const kept = all.slice(0, MAX_RENDERED_RESULTS);
+    const nextOverflow = new Set(all.slice(MAX_RENDERED_RESULTS));
+    for (const item of overflowItems) {
+      if (nextOverflow.has(item)) continue;
+      overflowItems.delete(item);
+      if (!duplicates.has(item)) item.removeAttribute(DUPLICATE);
+    }
+    for (const item of nextOverflow) {
+      overflowItems.add(item);
+      item.setAttribute(DUPLICATE, "");
+    }
+    return { current: kept, overflow: nextOverflow.size };
+  }
+
+  function items() {
+    return rawItems().slice(0, MAX_RENDERED_RESULTS);
   }
 
   function nextControl() {
@@ -41,8 +61,53 @@ export function createDuckDuckGoSession(document, prefs) {
     return button;
   }
 
+  function isHiddenEndCandidate(element) {
+    return Boolean(element.closest?.("script, style, template, noscript, [hidden], [aria-hidden='true']"));
+  }
+
+  function scanEndText(root) {
+    const stack = [root];
+    while (stack.length) {
+      const element = stack.pop();
+      if (!element || element.nodeType !== 1) continue;
+      if (element.matches?.("script, style, template, noscript")) continue;
+      if (element.matches?.(ORGANIC_ITEM) || element.matches?.(IGNORE_END_TEXT)) continue;
+      const ownText = [...element.childNodes]
+        .filter(node => node.nodeType === 3)
+        .map(node => node.nodeValue ?? "")
+        .join(" ")
+        .trim();
+      if (ownText && END_TEXT.test(ownText) && !isHiddenEndCandidate(element)) return true;
+      for (const child of [...element.children].reverse()) stack.push(child);
+    }
+    return false;
+  }
+
+  function hasEndMessage() {
+    for (const marker of document.querySelectorAll(END_MESSAGE)) {
+      if (!marker.closest?.(ORGANIC_ITEM) && !marker.closest?.(IGNORE_END_TEXT) && !isHiddenEndCandidate(marker)) {
+        return true;
+      }
+    }
+    const list = duckDuckGoResultsList(document);
+    if (!list) return false;
+    if (scanEndText(list)) return true;
+    let branch = list;
+    let parent = list.parentElement;
+    while (parent) {
+      for (const child of parent.children) {
+        if (child === branch || child.contains(list)) continue;
+        if (scanEndText(child)) return true;
+      }
+      if (parent === document.body || parent.id === "web_content_wrapper") break;
+      branch = parent;
+      parent = parent.parentElement;
+    }
+    return false;
+  }
+
   function isAtEnd() {
-    return !document.querySelector(MORE_RESULTS) && Boolean(document.querySelector(END_MESSAGE));
+    return !nextControl() && hasEndMessage();
   }
 
   async function loadNext(button, signal) {
@@ -69,9 +134,10 @@ export function createDuckDuckGoSession(document, prefs) {
         else reject(waitSignal.reason);
       };
       const check = () => {
-        const current = items();
+        const { current, overflow } = cappedItems();
         const added = new Set(current.map(item => duckDuckGoTitleLink(item).href).filter(href => !seen.has(href))).size;
-        const ended = isAtEnd() || (added > 0 && !document.querySelector(MORE_RESULTS));
+        const atLimit = overflow > 0 || current.length >= MAX_RENDERED_RESULTS;
+        const ended = isAtEnd() || (added > 0 && !nextControl()) || atLimit;
         const more = document.querySelector(MORE_RESULTS);
         const loading = more?.disabled || more?.getAttribute("aria-disabled") === "true";
         sawLoading ||= loading;
@@ -91,15 +157,17 @@ export function createDuckDuckGoSession(document, prefs) {
         sawDuplicate ||= repeated.length > 0;
         if (!added && !ended && !(sawDuplicate && sawLoading && nextControl())) return;
         stop();
-        resolve({ added, stopped: ended });
+        resolve({ added, stopped: ended, resultLimit: atLimit });
       };
       const timer = setInterval(check, 100);
       waitSignal.addEventListener("abort", abort, { once: true });
       check();
     });
     if (result.added || !result.stopped) appendedPages += 1;
-    return result;
+    return result.resultLimit ? result : { added: result.added, stopped: result.stopped };
   }
+
+  cappedItems();
 
   return {
     engine: "duckduckgo",
@@ -121,10 +189,13 @@ export function createDuckDuckGoSession(document, prefs) {
         item.removeAttribute(DUPLICATE);
         duplicates.delete(item);
       }
+      cappedItems();
     },
     dispose() {
       for (const item of duplicates.keys()) item.removeAttribute(DUPLICATE);
       duplicates.clear();
+      for (const item of overflowItems) item.removeAttribute(DUPLICATE);
+      overflowItems.clear();
     },
   };
 }

@@ -4,12 +4,42 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import puppeteer from "puppeteer-core";
 import esbuild from "esbuild";
 import { resolve } from "node:path";
+import { ENGINE_SELECTORS } from "../src/engine-selectors.mjs";
 
 const executablePath = process.env.CHROME_PATH ?? [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "/usr/bin/google-chrome", "/usr/bin/chromium",
 ].find(existsSync);
+if (!executablePath || !existsSync(executablePath)) {
+  throw new Error("Chrome/Chromium executable not found; set CHROME_PATH to a valid browser binary.");
+}
+const LIVE_PROFILES = {
+  google: {
+    url: "https://www.google.com/search?q=chromium+documentation",
+    wait: "#rso h3",
+    organic: ENGINE_SELECTORS.google.organicItems,
+    pagination: "fetch",
+  },
+  bing: {
+    url: "https://www.bing.com/search?q=chromium+documentation&rdr=1",
+    wait: "#b_results > li.b_algo h2",
+    organic: ENGINE_SELECTORS.bing.organicItems,
+    pagination: "fetch",
+  },
+  duckduckgo: {
+    url: "https://duckduckgo.com/?q=chromium+documentation&ia=web",
+    wait: '[data-testid="result-title-a"], article[data-testid="result"] h2 a',
+    organic: `${ENGINE_SELECTORS.duckduckgo.resultsList} > ${ENGINE_SELECTORS.duckduckgo.organicItem}`,
+    pagination: "native",
+  },
+  baidu: {
+    url: "https://www.baidu.com/s?wd=chromium+documentation",
+    wait: "#content_left > .result.c-container h3 a",
+    organic: ENGINE_SELECTORS.baidu.organicItems,
+    pagination: "fetch",
+  },
+};
 const bundle = await esbuild.build({ stdin: {
   contents: 'export { bootSearchPage } from "./src/content-boot.mjs"; export { fetchHtmlDocument } from "./src/auto-page.mjs";',
   resolveDir: process.cwd(),
@@ -21,23 +51,44 @@ const browser = await puppeteer.launch({ executablePath, headless: true, timeout
 });
 const report = [];
 try {
-  for (const engine of (process.env.LIVE_PACKAGED_ONLY ? [] : process.env.LIVE_ENGINE ? [process.env.LIVE_ENGINE] : ["google", "bing"])) {
-    const page = await browser.newPage();
+  for (const engine of (process.env.LIVE_PACKAGED_ONLY ? [] : process.env.LIVE_ENGINE ? [process.env.LIVE_ENGINE] : ["google", "bing", "duckduckgo", "baidu"])) {
+    const profile = LIVE_PROFILES[engine];
+    if (!profile) throw new Error(`Unknown live engine: ${engine}`);
     const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
     const entry = { engine, checks: [] };
     entry.navigations = [];
-    page.on("framenavigated", frame => { if (frame === page.mainFrame()) entry.navigations.push(frame.url()); });
+    let context = null;
+    let page = null;
     try {
+      context = await browser.createBrowserContext();
+      page = await context.newPage();
+      page.on("pageerror", error => errors.push(error.message));
+      page.on("framenavigated", frame => { if (frame === page.mainFrame()) entry.navigations.push(frame.url()); });
       await page.setViewport({ width: 1440, height: 1000 });
-      await page.goto(`https://www.${engine}.com/search?q=chromium+documentation${engine === "bing" ? "&rdr=1" : ""}`, { waitUntil: "domcontentloaded", timeout: 30000 });
+      await page.goto(profile.url, { waitUntil: "domcontentloaded", timeout: 30000 });
       // Bing 首次访问可能整页跳转到区域站点；等站点导航稳定后再注入待测代码。
       await page.waitForNetworkIdle({ idleTime: 1000, timeout: 8000 }).catch(() => {});
       entry.url = page.url();
-      await page.waitForSelector(engine === "google" ? "#rso h3" : "#b_results > li.b_algo h2", { timeout: 12000 });
+      const verification = await page.$('[data-testid="anomaly-modal"], #anomaly-modal, [id*="captcha" i]');
+      if (verification) {
+        entry.status = "skipped";
+        entry.note = "The search engine presented a verification page; live DOM and pagination checks were skipped.";
+        entry.checks.push("verification-page-detected");
+        continue;
+      }
+      try {
+        await page.waitForSelector(profile.wait, { timeout: 12000 });
+      } catch (error) {
+        const lateVerification = await page.$('[data-testid="anomaly-modal"], #anomaly-modal, [id*="captcha" i]');
+        if (!lateVerification) throw error;
+        entry.status = "skipped";
+        entry.note = "The search engine presented a late verification page; live DOM and pagination checks were skipped.";
+        entry.checks.push("verification-page-detected");
+        continue;
+      }
       await page.addStyleTag({ content: css });
       await page.addScriptTag({ content: bundle.outputFiles[0].text });
-      const initial = await page.evaluate(async () => {
+      const initial = await page.evaluate(async ({ organic, wait }) => {
         window.liveBoot = await SearchLayoutLive.bootSearchPage(document, location.href, {}, {
           prefs: { columnMode: "single-center", autoPage: false }, attachScroll: false,
           fetchDocument: async (url, signal) => {
@@ -45,85 +96,148 @@ try {
             if (window.failNextPage) { window.failNextPage = false; throw new Error("Simulated offline"); }
             const doc = await SearchLayoutLive.fetchHtmlDocument(url, signal);
             window.liveFetchedSummary = { title: doc.title,
-              organic: doc.querySelectorAll("#rso .g, #rso .tF2Cxc, #b_results > li.b_algo").length,
-              headings: [...doc.querySelectorAll("#rso h3, #b_results h2")].slice(0, 3).map(el => el.textContent),
-              text: doc.querySelector("#b_results, #rso, #search")?.textContent.slice(0, 600),
+              organic: doc.querySelectorAll(organic).length,
+              headings: [...doc.querySelectorAll(wait)].slice(0, 3).map(el => el.textContent),
+              text: doc.querySelector("#b_results, #rso, #search, #content_left")?.textContent.slice(0, 600),
             };
             return doc;
           },
         });
-        return document.querySelector("#bsp-results")?.children.length ?? 0;
+        return {
+          results: liveBoot.session.items.length,
+          native: liveBoot.session.layoutMode !== null,
+        };
       });
-      assert.ok(initial > 0, "Live results must be recognized");
-      entry.initialResults = initial;
+      assert.ok(initial.results > 0, "Live results must be recognized");
+      entry.initialResults = initial.results;
       for (const mode of ["double", "single", "original", "single-center"]) {
         const result = await page.evaluate(mode => {
           liveBoot.applyPrefs({ columnMode: mode, autoPage: false });
           const box = document.querySelector("#bsp-results");
-          return { mode: box?.dataset.mode ?? "original", overflow: document.documentElement.scrollWidth > innerWidth + 2 };
+          const engine = liveBoot.session.engine;
+          const native = engine === "duckduckgo" || engine === "baidu";
+          const rootMode = document.documentElement.dataset.bspColumnMode;
+          return {
+            mode: box?.dataset.mode ?? (native ? (rootMode ?? "original") : (liveBoot.session.layoutMode ?? "original")),
+            overflow: document.documentElement.scrollWidth > innerWidth + 2,
+          };
         }, mode);
         assert.equal(result.mode, mode);
         assert.equal(result.overflow, false, `Horizontal overflow in ${mode}`);
         entry.checks.push(`layout:${mode}`);
       }
-      await page.evaluate(async () => {
+      if (profile.pagination === "fetch") await page.evaluate(async () => {
         liveBoot.applyPrefs({ columnMode: "single-center", autoPage: true });
         window.failNextPage = true;
         await liveBoot.pager.check({ scrollY: 0, viewportHeight: 1000, listBottom: 1000 });
       });
-      assert.equal(await page.locator("#bsp-status button").filter(button => /Retry|重试/.test(button.textContent)).wait().then(() => true), true);
-      await page.locator("#bsp-status button").filter(button => /Retry|重试/.test(button.textContent)).click();
-      await page.waitForFunction(() => window.liveBoot && (liveBoot.session.appendedPages >= 1
-        || liveBoot.pager.stopped || /加载失败|Could not load/.test(document.querySelector(".bsp-status-message")?.textContent ?? "")), { timeout: 20000 });
-      const recovered = await page.evaluate(() => ({
-        appended: liveBoot.session.appendedPages, results: document.querySelector("#bsp-results").children.length,
-        status: document.querySelector(".bsp-status-message")?.textContent,
-        requests: window.liveRequests, fetched: window.liveFetchedSummary,
-      }));
-      assert.ok(recovered.fetched, "Retry must fetch and parse a real search page");
-      assert.equal(/加载失败|Could not load/.test(recovered.status), false);
-      assert.equal(recovered.requests.length, 2, "One simulated failure followed by one real request");
-      entry.pagination = recovered;
-      if (recovered.appended === 0) {
-        assert.equal(recovered.results, initial, "Repeated results must not be appended");
-        entry.note = "The real next-page endpoint returned existing results; verified duplicate suppression and the no-new-results message. Appending fresh results remains unverified on this live response.";
-        entry.checks.push("duplicate-suppression", "no-new-results-message");
-      } else {
-        assert.ok(recovered.results > initial);
-        entry.checks.push("real-next-page-append");
+      if (profile.pagination === "fetch") {
+        assert.equal(await page.locator("#bsp-status button").filter(button => /Retry|重试/.test(button.textContent)).wait().then(() => true), true);
+        await page.locator("#bsp-status button").filter(button => /Retry|重试/.test(button.textContent)).click();
+        await page.waitForFunction(() => window.liveBoot && (liveBoot.session.appendedPages >= 1
+          || liveBoot.pager.stopped || /加载失败|Could not load/.test(document.querySelector(".bsp-status-message")?.textContent ?? "")), { timeout: 20000 });
+        const recovered = await page.evaluate(() => ({
+          appended: liveBoot.session.appendedPages,
+          results: liveBoot.session.items.length,
+          status: document.querySelector(".bsp-status-message")?.textContent,
+          requests: window.liveRequests, fetched: window.liveFetchedSummary,
+        }));
+        assert.ok(recovered.fetched, "Live pagination must fetch and parse a real search page");
+        assert.equal(/加载失败|Could not load/.test(recovered.status), false);
+        assert.equal(recovered.requests.length, 2, "One simulated failure followed by one real request");
+        entry.pagination = recovered;
+        if (recovered.appended === 0) {
+          assert.equal(recovered.results, initial.results, "Repeated results must not be appended");
+          entry.note = "The real next-page endpoint returned existing results; duplicate suppression was verified.";
+          entry.checks.push("duplicate-suppression", "no-new-results-message");
+        } else {
+          assert.ok(recovered.results > initial.results);
+          entry.checks.push("real-next-page-append");
+        }
+        entry.checks.push("real-next-page-request", "page-count", "failure-message", "retry-button");
       }
-      entry.checks.push("real-next-page-request", "page-count", "failure-message", "retry-button");
-      await page.evaluate(() => document.querySelector("#bsp-status").scrollIntoView());
+      if (profile.pagination === "native") {
+        const nativeBefore = await page.evaluate(() => ({
+          count: liveBoot.session.appendedPages,
+          results: liveBoot.session.items.length,
+          available: Boolean(liveBoot.session.nextControl?.()),
+          ended: Boolean(liveBoot.session.isAtEnd?.()),
+        }));
+        if (nativeBefore.available) await page.evaluate(() => {
+          const button = liveBoot.session.nextControl();
+          button?.addEventListener("click", () => { window.liveNativeClicked = true; }, { once: true });
+          liveBoot.applyPrefs({ columnMode: "single-center", autoPage: true });
+          void liveBoot.pager.check({ scrollY: 0, viewportHeight: 1000, listBottom: 1000 });
+        });
+        if (nativeBefore.available) {
+          await page.waitForFunction(count => window.liveNativeClicked
+            && (liveBoot.session.appendedPages > count || liveBoot.pager.stopped), { timeout: 20000 }, nativeBefore.count);
+          const nativeAfter = await page.evaluate(() => ({
+            appended: liveBoot.session.appendedPages,
+            results: liveBoot.session.items.length,
+            stopped: liveBoot.pager.stopped,
+            available: Boolean(liveBoot.session.nextControl?.()),
+          }));
+          const completed = nativeAfter.appended > nativeBefore.count;
+          const addedResults = nativeAfter.results > nativeBefore.results;
+          const terminal = nativeAfter.stopped && !nativeAfter.available;
+          assert.ok(addedResults || terminal || completed,
+            "DuckDuckGo native pagination must append results, complete a duplicate batch, or reach a terminal state");
+          entry.pagination = nativeAfter;
+          entry.checks.push("native-pagination-clicked", addedResults
+            ? "native-results-appended" : terminal ? "native-terminal-state" : "native-duplicate-batch");
+          entry.note = "DuckDuckGo native pagination was clicked and its result state was observed.";
+        } else {
+          assert.equal(nativeBefore.ended, true, "DuckDuckGo must expose an actual terminal state when no More Results control is available");
+          entry.checks.push("native-pagination-terminal");
+          entry.note = "DuckDuckGo had no native More Results control; its terminal state was verified.";
+        }
+      }
+      if (!profile.pagination) entry.checks.push("layout-only-live-check");
+      await page.evaluate(() => document.querySelector("#bsp-status")?.scrollIntoView());
       await page.screenshot({ path: `.scratch/live/${engine}.png` });
       await page.evaluate(() => liveBoot.dispose());
       assert.equal(await page.$("#bsp-status"), null);
       assert.deepEqual(errors, []);
       entry.checks.push("dispose", "no-page-errors");
+      entry.status = "passed";
       entry.passed = true;
     } catch (error) {
+      entry.status = "failed";
       entry.passed = false;
       entry.error = error.message;
-      entry.url = page.url();
-      entry.title = await page.title().catch(() => "");
-      entry.state = await page.evaluate(() => ({ status: document.querySelector("#bsp-status")?.textContent,
+      entry.url = page?.url?.() ?? "";
+      entry.title = page ? await page.title().catch(() => "") : "";
+      entry.state = page ? await page.evaluate(() => ({ status: document.querySelector("#bsp-status")?.textContent,
         appended: window.liveBoot?.session.appendedPages, requests: window.liveRequests, fetched: window.liveFetchedSummary,
-      })).catch(() => null);
+      })).catch(() => null) : null;
       entry.pageErrors = errors;
-      await page.evaluate(() => document.querySelector("#bsp-status")?.scrollIntoView()).catch(() => {});
-      await page.screenshot({ path: `.scratch/live/${engine}-failure.png` }).catch(() => {});
+      if (page) {
+        await page.evaluate(() => document.querySelector("#bsp-status")?.scrollIntoView()).catch(() => {});
+        await page.screenshot({ path: `.scratch/live/${engine}-failure.png` }).catch(() => {});
+      }
     } finally {
       report.push(entry);
       await writeFile(`.scratch/live/${engine}-report.json`, JSON.stringify(entry, null, 2));
       console.log(JSON.stringify(entry));
-      await page.close();
+      if (page) await page.evaluate(() => window.liveBoot?.dispose?.()).catch(() => {});
+      if (page) await page.close().catch(() => {});
+      if (context) await context.close().catch(() => {});
     }
   }
   // 在独立浏览器中加载实际构建产物，额外检查 isolated content script 与 storage 联动。
   const packaged = { engine: "bing", method: "installed-extension", checks: [] };
-  const installedPage = await browser.newPage();
+  let packagedBrowser = null;
+  let installedPage = null;
+  let popup = null;
   try {
-    const extensionId = await browser.installExtension(resolve("extension"));
-    const popup = await browser.newPage();
+    packagedBrowser = await puppeteer.launch({
+      executablePath, headless: true, timeout: 20000, pipe: true, enableExtensions: true,
+      args: process.env.BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu"] : [],
+    });
+    installedPage = await packagedBrowser.newPage();
+    const extensionId = await packagedBrowser.installExtension(resolve("extension"));
+    popup = await packagedBrowser.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.evaluate(() => chrome.storage.sync.set({ prefs: { columnMode: "single-center", autoPage: false } }));
     await installedPage.setViewport({ width: 1440, height: 1000 });
@@ -158,14 +272,16 @@ try {
     await installedPage.locator("#bsp-status button").filter(button => /Retry|重试/.test(button.textContent)).click();
     await installedPage.waitForFunction(() => /没有更多新结果|No more new results|已追加 [1-9]|Pages added: [1-9]/.test(document.querySelector("#bsp-status")?.textContent ?? ""), { polling: 100, timeout: 20000 });
     packaged.checks.push("retry-button-real-request");
-    packaged.status = await installedPage.$eval("#bsp-status", el => el.textContent);
+    packaged.statusText = await installedPage.$eval("#bsp-status", el => el.textContent);
     await installedPage.screenshot({ path: ".scratch/live/bing-installed.png" });
     await popup.close();
+    packaged.status = "passed";
     packaged.passed = true;
   } catch (error) {
+    packaged.status = "failed";
     packaged.passed = false;
     packaged.error = error.message;
-    packaged.state = await installedPage.evaluate(() => ({ url: location.href,
+    packaged.state = await installedPage?.evaluate(() => ({ url: location.href,
       status: document.querySelector("#bsp-status")?.textContent,
       scrollY, height: document.documentElement.scrollHeight, viewport: innerHeight,
     })).catch(() => null);
@@ -173,10 +289,12 @@ try {
     console.log(JSON.stringify(packaged));
     await writeFile(".scratch/live/extension-report.json", JSON.stringify(packaged, null, 2));
     report.push(packaged);
-    await installedPage.close();
+    if (popup) await popup.close().catch(() => {});
+    if (installedPage) await installedPage.close().catch(() => {});
+    if (packagedBrowser) await packagedBrowser.close().catch(() => {});
   }
 } finally {
   await browser.close();
   await writeFile(".scratch/live/report.json", JSON.stringify(report, null, 2));
 }
-if (report.some(entry => !entry.passed)) process.exitCode = 1;
+if (report.some(entry => entry.status !== "skipped" && entry.status !== "passed")) process.exitCode = 1;

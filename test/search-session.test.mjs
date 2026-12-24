@@ -49,6 +49,24 @@ test("分页链接忽略跨站、其他查询、垂类以及不前进的地址",
   assert.equal(nextPageUrl("https://www.google.com/search?q=chrome&start=NaN"), null);
 });
 
+test("备用结果根节点下的自然结果仍可识别并接入分页", () => {
+  const google = parseHTML('<div id="search"><div class="g"><h3><a href="https://example.com/a">A</a></h3></div></div>').document;
+  const googleSession = createSearchSession(google, "https://www.google.com/search?q=test", { columnMode: "double", autoPage: true });
+  const googleNext = parseHTML('<div id="search"><div class="g"><h3><a href="https://example.com/b">B</a></h3></div></div>').document;
+  assert.equal(googleSession.items.length, 1);
+  assert.deepEqual(googleSession.ingest(googleNext), { added: 1, stopped: false });
+  assert.equal(googleSession.items.length, 2);
+  googleSession.dispose();
+
+  const bing = parseHTML('<div id="b_content"><ol><li class="b_algo"><h2><a href="https://example.com/a">A</a></h2></li></ol></div>').document;
+  const bingSession = createSearchSession(bing, "https://www.bing.com/search?q=test", { columnMode: "double", autoPage: true });
+  const bingNext = parseHTML('<div id="b_content"><ol><li class="b_algo"><h2><a href="https://example.com/b">B</a></h2></li></ol></div>').document;
+  assert.equal(bingSession.items.length, 1);
+  assert.deepEqual(bingSession.ingest(bingNext), { added: 1, stopped: false });
+  assert.equal(bingSession.items.length, 2);
+  bingSession.dispose();
+});
+
 test("接入结果时同时过滤已有链接和新页面内部的重复链接", () => {
   for (const engine of ["google", "bing"]) {
     const root = engine === "google" ? "div" : "ol";

@@ -94,6 +94,53 @@ test("并发同查询 boot 风暴后最终仍应保留结果盒", async () => {
   lifecycle.disposeAll();
 });
 
+test("boot 失败时通知诊断回调，但不阻断后续导航", async () => {
+  const errors = [];
+  let shouldFail = true;
+  const lifecycle = createContentLifecycle({
+    isDesktopWebSearch,
+    onBootError: error => errors.push(error),
+    bootSearchPage: async () => {
+      if (shouldFail) throw new Error("fixture boot failure");
+      return { dispose() {} };
+    },
+  });
+  const document = googleDoc();
+  const url = "https://www.google.com/search?q=chrome";
+
+  assert.equal(await lifecycle.start(document, url), null);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].message, "fixture boot failure");
+
+  shouldFail = false;
+  const active = await lifecycle.start(document, `${url}&start=10`, "navigate");
+  assert.ok(active);
+  lifecycle.disposeAll();
+});
+
+test("过期 boot 失败不会报告诊断或覆盖当前会话", async () => {
+  const errors = [];
+  let releaseOld;
+  const oldBoot = new Promise((_, reject) => { releaseOld = reject; });
+  const lifecycle = createContentLifecycle({
+    isDesktopWebSearch,
+    onBootError: error => errors.push(error),
+    bootSearchPage: async (_document, url) => url.includes("old")
+      ? oldBoot
+      : { dispose() {} },
+  });
+  const document = googleDoc();
+  const oldStart = lifecycle.start(document, "https://www.google.com/search?q=old");
+  const active = await lifecycle.start(document, "https://www.google.com/search?q=new", "navigate");
+  releaseOld(new Error("stale boot failure"));
+
+  assert.ok(active);
+  assert.equal(await oldStart, null);
+  assert.deepEqual(errors, []);
+  assert.equal(lifecycle.getActive(), active);
+  lifecycle.disposeAll();
+});
+
 test("百度较早的查询晚读到偏好时不会改动已经就绪的布局", async () => {
   const { document } = parseHTML('<html><body><div id="content_left"></div></body></html>');
   const older = "https://www.baidu.com/s?wd=old";

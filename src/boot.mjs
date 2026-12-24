@@ -10,14 +10,17 @@ import { attachScroll, watchResults } from "./dom-watch.mjs";
 import { createPageAppearance } from "./page-appearance.mjs";
 import { createResultTools } from "./result-tools.mjs";
 
+/** @typedef {import("../types/runtime-contracts.js").PrefsStore} PrefsStore */
+/** @typedef {import("../types/runtime-contracts.js").LocaleStore} LocaleStore */
+
 /**
  * @param {Document} document
  * @param {string} url
  * @param {{ viewportWidth?: number, parentLeft?: number }} [layout]
  * @param {{
  *   prefs?: Partial<typeof DEFAULT_PREFS>,
- *   prefsStore?: { load: () => Promise<object>, save?: Function, subscribe?: Function },
- *   localeStore?: { load: () => Promise<string> },
+ *   prefsStore?: PrefsStore,
+ *   localeStore?: LocaleStore,
  *   fetchDocument?: (url: string, signal?: AbortSignal) => Promise<Document>,
  *   attachScroll?: boolean,
  *   watchDom?: boolean,

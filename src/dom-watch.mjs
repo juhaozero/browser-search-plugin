@@ -2,8 +2,14 @@ import { isOwnDomElement } from "./layout-dom.mjs";
 import { DOM_MUTE_FLAG, NATIVE_SITE_ICON, RELAYOUT_FLAG, SMALL_SITE_ICON } from "./layout-constants.mjs";
 import { findLayoutShell } from "./layout-dom.mjs";
 import { GOOGLE_OVERVIEW } from "./ai-overview.mjs";
+import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
 
-const RESULTS_WATCH_IDS = ["rso", "search", "center_col", "b_results", "b_content", "web_content_wrapper"];
+const RESULTS_WATCH_IDS = [
+  ...ENGINE_SELECTORS.google.resultsRoots.map(selector => selector.replace(/^#/, "")),
+  "center_col",
+  ...ENGINE_SELECTORS.bing.resultsRoots.map(selector => selector.replace(/^#/, "")),
+  ...ENGINE_SELECTORS.duckduckgo.resultsRoots.map(selector => selector.replace(/^#/, "")),
+];
 const GOOGLE_OVERVIEW_COLUMNS = '#m-x-content, [data-container-id="main-col"], [data-container-id="right-col"], [data-rl]';
 const SITE_ICON_ATTRIBUTES = ["src", "data-src"];
 const GOOGLE_OVERVIEW_ATTRIBUTES = ["class", "style", "hidden", "id", "jscontroller", "data-attrid",
@@ -207,10 +213,11 @@ function isOwnDomMutation(record) {
 
 /** @param {MutationRecord} record */
 function isGoogleOverviewMutation(record) {
-  const { type, target, addedNodes, removedNodes } = record;
+  const { type, addedNodes, removedNodes } = record;
+  const target = /** @type {Element} */ (record.target);
   if (isOwnDomMutation(record)) return false;
   if (type === "attributes") {
-    if (!GOOGLE_OVERVIEW_ATTRIBUTES.includes(record.attributeName)) return false;
+    if (!record.attributeName || !GOOGLE_OVERVIEW_ATTRIBUTES.includes(record.attributeName)) return false;
     const overview = `${GOOGLE_OVERVIEW}, [data-bsp-overview]`;
     return target.matches?.(overview) || target.querySelector?.(overview)
       || (target.closest?.(overview)
@@ -219,16 +226,23 @@ function isGoogleOverviewMutation(record) {
   const selector = target.closest?.(GOOGLE_OVERVIEW)
     ? `${GOOGLE_OVERVIEW}, ${GOOGLE_OVERVIEW_COLUMNS}`
     : GOOGLE_OVERVIEW;
-  return [...addedNodes, ...removedNodes].some(node => node.matches?.(selector) || node.querySelector?.(selector));
+  return [...addedNodes, ...removedNodes].some(node => {
+    const element = /** @type {Element} */ (node);
+    return element.matches?.(selector) || element.querySelector?.(selector);
+  });
 }
 
 const SITE_ICONS = `${NATIVE_SITE_ICON}, ${SMALL_SITE_ICON}`;
 
 function isSiteIconMutation({ target, type, attributeName, addedNodes, removedNodes }) {
-  if (!target.closest?.("[data-bsp-result]") || target.closest(".bsp-site-badge")) return false;
-  if (type === "attributes") return SITE_ICON_ATTRIBUTES.includes(attributeName) && target.matches(SITE_ICONS);
-  return [...addedNodes, ...removedNodes].some(node => !node.matches?.(".bsp-site-badge")
-    && (node.matches?.(SITE_ICONS) || node.querySelector?.(SITE_ICONS)));
+  const element = /** @type {Element} */ (target);
+  if (!element.closest?.("[data-bsp-result]") || element.closest(".bsp-site-badge")) return false;
+  if (type === "attributes") return Boolean(attributeName) && SITE_ICON_ATTRIBUTES.includes(attributeName) && element.matches(SITE_ICONS);
+  return [...addedNodes, ...removedNodes].some(node => {
+    const child = /** @type {Element} */ (node);
+    return !child.matches?.(".bsp-site-badge")
+      && (child.matches?.(SITE_ICONS) || child.querySelector?.(SITE_ICONS));
+  });
 }
 
 /**
@@ -237,7 +251,8 @@ function isSiteIconMutation({ target, type, attributeName, addedNodes, removedNo
 function isOwnDomNode(node) {
   if (!node) return false;
   if (node.nodeType === 8) {
-    return String(node.data ?? node.nodeValue ?? "").includes("bsp-origin");
+    const comment = /** @type {Comment} */ (node);
+    return String(comment.data ?? comment.nodeValue ?? "").includes("bsp-origin");
   }
   if (node.nodeType === 3) {
     return isOwnDomElement(/** @type {Element | null} */ (node.parentElement));

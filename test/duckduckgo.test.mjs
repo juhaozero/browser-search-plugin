@@ -6,6 +6,7 @@ import { searchPageKey } from "../src/content-lifecycle.mjs";
 import { findResultsShell } from "../src/layout-gate.mjs";
 import { destinationUrl } from "../src/result-tools.mjs";
 import { isDesktopWebSearch, nextPageUrl } from "../src/search-session.mjs";
+import { MAX_RENDERED_RESULTS } from "../src/result-limits.mjs";
 
 const url = "https://duckduckgo.com/?q=example";
 const nearBottom = { listBottom: 100, viewportHeight: 100 };
@@ -182,6 +183,225 @@ test("DuckDuckGo 原生按钮重新挂载后可以从暂时的末页恢复", asy
     await boot.pager.check(nearBottom);
     assert.match(document.getElementById("bsp-status").textContent, /paused|暂停/);
     assert.equal((await boot.pager.continueLoading()).added, 1);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 不稳定的末页标记会停止自动翻页", async () => {
+  const document = fixture();
+  document.getElementById("more-results").remove();
+  document.querySelector(".react-results--main").insertAdjacentHTML(
+    "afterend",
+    '<div class="uj_CxKzm9Q64HapimO_s">No more results</div>',
+  );
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    const result = await boot.pager.check(nearBottom);
+    assert.equal(result.stopped, true);
+    assert.match(document.querySelector(".bsp-status-message").textContent, /No more|没有更多/);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 末页文本标记变化后仍能识别结束状态", async () => {
+  const document = fixture();
+  document.getElementById("more-results").remove();
+  document.querySelector(".react-results--main").insertAdjacentHTML(
+    "afterend",
+    '<div class="changed-class">No more results</div>',
+  );
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    const result = await boot.pager.check(nearBottom);
+    assert.equal(result.stopped, true);
+    assert.match(document.querySelector(".bsp-status-message").textContent, /No more|没有更多/);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 初始超过上限时会立即隐藏溢出结果并报告上限", async () => {
+  const document = fixture();
+  const list = findResultsShell(document);
+  list.insertAdjacentHTML("beforeend",
+    Array.from({ length: 1003 }, (_, index) => item(`initial-${index}`)).join(""));
+  const boot = await bootSearchPage(document, url, {}, {
+    prefs: { columnMode: "double", autoPage: true },
+    attachScroll: false,
+  });
+  try {
+    assert.equal(boot.session.items.length, MAX_RENDERED_RESULTS);
+    assert.equal(document.querySelectorAll("[data-bsp-duplicate-result]").length, 5);
+    const result = await boot.pager.check(nearBottom);
+    assert.equal(result.resultLimit, true);
+    assert.equal(result.stopped, true);
+    assert.match(document.querySelector(".bsp-status-message").textContent, /上限|limit/i);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 嵌套包装层中的末页标记仍能识别", async () => {
+  const document = fixture();
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    const list = findResultsShell(document);
+    document.getElementById("more-results").remove();
+    const inner = list.parentElement;
+    const outer = document.createElement("div");
+    inner.replaceWith(outer);
+    outer.appendChild(inner);
+    const marker = document.createElement("div");
+    marker.textContent = "No more results";
+    outer.appendChild(marker);
+    assert.equal(boot.session.isAtEnd(), true);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 结果正文中的末页短语不会被当成页面结束", async () => {
+  const document = fixture();
+  document.getElementById("more-results").remove();
+  document.querySelector(".react-results--main li[data-layout='organic']").insertAdjacentHTML(
+    "beforeend",
+    "<p>No more results for this topic</p>",
+  );
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    assert.equal(boot.session.isAtEnd(), false);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 脚本或隐藏兄弟节点中的末页短语不会被当成页面结束", async () => {
+  const document = fixture();
+  document.getElementById("more-results").remove();
+  document.getElementById("web_content_wrapper").insertAdjacentHTML(
+    "beforeend",
+    '<script type="application/json">{"empty":"No more results"}</script>'
+    + '<div hidden>No more results</div>',
+  );
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    assert.equal(boot.session.isAtEnd(), false);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 侧栏中的末页短语或标记不会被当成页面结束", async () => {
+  const document = fixture();
+  document.getElementById("more-results").remove();
+  const sidebar = document.querySelector('[data-testid="sidebar"]');
+  sidebar.innerHTML = '<div class="uj_CxKzm9Q64HapimO_s">No more results</div>';
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    assert.equal(boot.session.isAtEnd(), false);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 列表中非自然结果位置的末页标记仍能识别", async () => {
+  const document = fixture();
+  document.getElementById("more-results").remove();
+  document.querySelector(".react-results--main").insertAdjacentHTML(
+    "beforeend",
+    '<li class="end-marker"><div>No more results</div></li>',
+  );
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    assert.equal(boot.session.isAtEnd(), true);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 重排后会被移出溢出集合的节点恢复显示", async () => {
+  const document = fixture();
+  const list = findResultsShell(document);
+  list.insertAdjacentHTML("beforeend",
+    Array.from({ length: 1003 }, (_, index) => item(`initial-${index}`)).join(""));
+  const boot = await bootSearchPage(document, url, {}, {
+    prefs: { columnMode: "double", autoPage: true },
+    attachScroll: false,
+  });
+  try {
+    const overflow = document.querySelector("[data-bsp-duplicate-result]");
+    const first = list.querySelector("li[data-layout='organic']");
+    list.insertBefore(overflow, first);
+    boot.session.refresh();
+    assert.equal(overflow.hasAttribute("data-bsp-duplicate-result"), false);
+    assert.equal(document.querySelectorAll("[data-bsp-duplicate-result]").length, 5);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 刷新时仍会恢复溢出节点的隐藏标记", async () => {
+  const document = fixture();
+  const list = findResultsShell(document);
+  list.insertAdjacentHTML("beforeend",
+    Array.from({ length: 1003 }, (_, index) => item(`initial-${index}`)).join(""));
+  const boot = await bootSearchPage(document, url, {}, {
+    prefs: { columnMode: "double", autoPage: true },
+    attachScroll: false,
+  });
+  try {
+    const overflow = document.querySelector("[data-bsp-duplicate-result]");
+    overflow.removeAttribute("data-bsp-duplicate-result");
+    boot.session.refresh();
+    assert.equal(overflow.hasAttribute("data-bsp-duplicate-result"), true);
+    assert.equal(document.querySelectorAll("[data-bsp-duplicate-result]").length, 5);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 隐藏或禁用的更多结果按钮不会阻断末页判断", async () => {
+  const document = fixture();
+  const button = document.getElementById("more-results");
+  button.disabled = true;
+  document.body.insertAdjacentHTML("beforeend", '<div class="end-marker">No more results</div>');
+  const list = findResultsShell(document);
+  list.insertAdjacentHTML("afterend", '<div class="uj_CxKzm9Q64HapimO_s">No more results</div>');
+  const boot = await bootSearchPage(document, url, {}, { attachScroll: false });
+  try {
+    const result = await boot.pager.check(nearBottom);
+    assert.equal(result.stopped, true);
+    assert.match(document.querySelector(".bsp-status-message").textContent, /No more|没有更多/);
+  } finally {
+    boot.dispose();
+  }
+});
+
+test("DuckDuckGo 原生批量结果不会超过渲染数量上限", async () => {
+  const document = fixture();
+  const list = findResultsShell(document);
+  const button = document.getElementById("more-results");
+  const seeds = Array.from({ length: 993 }, (_, index) => item(`seed-${index}`)).join("");
+  list.insertAdjacentHTML("beforeend", seeds);
+  button.addEventListener("click", () => {
+    setTimeout(() => list.insertAdjacentHTML("beforeend",
+      Array.from({ length: 10 }, (_, index) => item(`overflow-${index}`)).join("")), 10);
+  });
+  const boot = await bootSearchPage(document, url, {}, {
+    prefs: { columnMode: "double", autoPage: true },
+    attachScroll: false,
+  });
+  try {
+    const result = await boot.pager.check(nearBottom);
+    assert.equal(result.resultLimit, true);
+    assert.equal(result.stopped, true);
+    assert.equal(boot.session.items.length, MAX_RENDERED_RESULTS);
+    assert.equal(document.querySelectorAll("[data-bsp-duplicate-result]").length, 5);
+    assert.match(document.querySelector(".bsp-status-message").textContent, /上限|limit/i);
+    boot.dispose();
+    assert.equal(document.querySelectorAll("[data-bsp-duplicate-result]").length, 0);
   } finally {
     boot.dispose();
   }

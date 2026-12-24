@@ -72,7 +72,7 @@ function isSideBySideRow(el) {
       return computed.gridTemplateColumns.split(" ").filter(Boolean).length >= 2;
     }
   }
-  const sized = kids.filter((child) => /%$|px$/.test(child.style.width || ""));
+  const sized = kids.filter((child) => /%$|px$/.test(/** @type {HTMLElement} */ (child).style.width || ""));
   return sized.length >= 2;
 }
 

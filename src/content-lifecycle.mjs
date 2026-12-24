@@ -58,6 +58,7 @@ export function searchPageKey(url) {
  * @param {{
  *   bootSearchPage: (document: Document, url: string, isCurrent: () => boolean) => Promise<{ dispose?: () => void } | null>,
  *   isDesktopWebSearch: (url: string) => boolean,
+ *   onBootError?: (error: unknown) => void,
  * }} deps
  */
 export function createContentLifecycle(deps) {
@@ -112,8 +113,15 @@ export function createContentLifecycle(deps) {
     let next;
     try {
       next = await deps.bootSearchPage(document, url, isCurrent);
-    } catch {
-      if (generation === bootGeneration) bootingKey = "";
+    } catch (error) {
+      if (generation === bootGeneration) {
+        try {
+          deps.onBootError?.(error);
+        } catch {
+          // Diagnostics must never prevent lifecycle cleanup or a later retry.
+        }
+        bootingKey = "";
+      }
       return null;
     }
 

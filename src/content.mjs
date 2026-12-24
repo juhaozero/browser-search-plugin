@@ -29,6 +29,8 @@ if (previous && typeof previous.disposeAll === "function") {
 const lifecycle = createContentLifecycle({
   bootSearchPage: (document, url, isCurrent) => bootSearchPage(document, url, {}, { isCurrent }),
   isDesktopWebSearch,
+  onBootError: () => reportDiagnostic(document, "boot-failed",
+    "布局启动失败，搜索引擎页面结构可能发生变化。"),
 });
 
 const stopLayoutStatus = typeof chrome !== "undefined"
@@ -47,6 +49,7 @@ async function start(reason = "boot") {
     try {
       await lifecycle.start(document, location.href, reason);
     } finally {
+      clearDiagnostic(document);
       endLayoutGate(document);
     }
     return;
@@ -56,7 +59,8 @@ async function start(reason = "boot") {
   const cancelSafety = armLayoutGateSafety(document);
   try {
     await waitForDocumentLoad(document);
-    if (!await waitForResultsShell(document)) {
+    const shellReady = await waitForResultsShell(document);
+    if (!shellReady) {
       // 引擎改版时最常见的就是结果容器选择器失效：门控会放行，但扩展等于没装
       reportDiagnostic(document, "no-results-shell",
         "1.5 秒内没找到结果容器，搜索引擎可能改版，本页布局未生效。");
@@ -65,7 +69,8 @@ async function start(reason = "boot") {
       lifecycle.disposeAll();
       return;
     }
-    await lifecycle.start(document, location.href, reason);
+    const active = await lifecycle.start(document, location.href, reason);
+    if (active && shellReady) clearDiagnostic(document);
   } finally {
     endLayoutGate(document);
     cancelSafety();
@@ -89,6 +94,15 @@ function reportDiagnostic(document, code, message) {
   }
   if (typeof console !== "undefined" && typeof console.warn === "function") {
     console.warn(`[SearchLayout] ${message}`);
+  }
+}
+
+function clearDiagnostic(document) {
+  try {
+    delete document.documentElement.dataset.bspDiagnostic;
+    reportedDiagnostics.clear();
+  } catch {
+    // ignore
   }
 }
 
@@ -163,6 +177,7 @@ function disposeController() {
   } catch {
     // ignore
   }
+  clearDiagnostic(document);
   stopLayoutStatus();
   // 永久拆掉时恢复可见，避免结果区卡在 hidden
   try {

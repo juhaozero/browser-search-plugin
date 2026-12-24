@@ -82,7 +82,7 @@ export function resolveColumnMode(columnMode, viewportWidth) {
     return Number.isFinite(width) && width >= AUTO_DOUBLE_MIN_WIDTH ? "double" : "single-center";
   }
   // 未知值回落成显式模式，避免把 auto 继续传进只管具体列数的渲染层
-  return COLUMN_MODES.has(columnMode) ? columnMode : "single-center";
+  return typeof columnMode === "string" && COLUMN_MODES.has(columnMode) ? columnMode : "single-center";
 }
 
 function numberPref(value, fallback, min, max) {
@@ -94,7 +94,7 @@ function numberPref(value, fallback, min, max) {
  * @param {unknown} raw
  */
 export function normalizePrefs(raw) {
-  const source = raw && typeof raw === "object" ? raw : {};
+  const source = /** @type {Record<string, any>} */ (raw && typeof raw === "object" ? raw : {});
   const columnMode = COLUMN_MODES.has(source.columnMode) ? source.columnMode : DEFAULT_PREFS.columnMode;
   return {
     columnMode,

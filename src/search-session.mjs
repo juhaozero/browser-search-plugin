@@ -3,6 +3,8 @@ import { isSpecialResult, resultBlocks } from "./result-blocks.mjs";
 import { BAIDU_OVERVIEW, BING_OVERVIEW, GOOGLE_OVERVIEW } from "./ai-overview.mjs";
 import { createDuckDuckGoSession, duckDuckGoTitleLink, isDuckDuckGoWeb } from "./duckduckgo.mjs";
 import { resolveColumnMode } from "./preferences.mjs";
+import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
+import { MAX_RENDERED_RESULTS } from "./result-limits.mjs";
 
 const PAGE_SIZE = 10;
 
@@ -116,13 +118,17 @@ export function createSearchSession(document, url, prefs) {
     ingest(nextDocument) {
       // 页数暂停由 pager 管理，用户可明确选择继续加载下一批。
       if (!state.autoPage) return { added: 0, stopped: true };
+      const currentCount = listOrganic(document).length;
+      if (currentCount >= MAX_RENDERED_RESULTS) {
+        return { added: 0, stopped: true, resultLimit: true };
+      }
       const known = new Set(listOrganic(document).map((item) => engine.itemHref(item)));
       const fresh = listOrganic(nextDocument).filter((item) => {
         const href = engine.itemHref(item);
         if (href === "" || known.has(href)) return false;
         known.add(href);
         return true;
-      });
+      }).slice(0, MAX_RENDERED_RESULTS - currentCount);
       if (fresh.length === 0) return { added: 0, stopped: true };
       const dest = document.getElementById("bsp-results") ?? engine.resultsRoot(document);
       if (!dest) return { added: 0, stopped: true };
@@ -139,7 +145,10 @@ export function createSearchSession(document, url, prefs) {
       }
       if (!added) return { added: 0, stopped: true };
       appendedPages += 1;
-      return { added, stopped: false };
+      const resultLimit = listOrganic(document).length >= MAX_RENDERED_RESULTS;
+      return resultLimit
+        ? { added, stopped: true, resultLimit: true }
+        : { added, stopped: false };
     },
     apply(next) {
       if (next.columnMode) state.columnMode = resolveColumnMode(next.columnMode, document?.defaultView?.innerWidth);
@@ -221,7 +230,14 @@ export function createSearchSession(document, url, prefs) {
     }
     if (root) scrubOriginComments(root);
     else {
-      for (const id of ["rso", "search", "center_col", "b_results"]) {
+      const fallbackIds = [
+        ...ENGINE_SELECTORS.google.resultsRoots,
+        ...ENGINE_SELECTORS.bing.resultsRoots,
+        ...ENGINE_SELECTORS.baidu.resultsRoots,
+        ...ENGINE_SELECTORS.duckduckgo.resultsRoots,
+        "#center_col",
+      ].map(selector => selector.replace(/^#/, ""));
+      for (const id of new Set(fallbackIds)) {
         const el = document.getElementById(id);
         if (el) scrubOriginComments(el);
       }
@@ -233,7 +249,9 @@ export function createSearchSession(document, url, prefs) {
    */
   function scrubOriginComments(scope) {
     if (!scope) return;
-    const doc = scope.nodeType === 9 ? scope : scope.ownerDocument;
+    const doc = scope.nodeType === 9
+      ? /** @type {Document} */ (scope)
+      : /** @type {Element} */ (scope).ownerDocument;
     if (!doc || typeof doc.createTreeWalker !== "function") {
       scrubOriginCommentsFallback(scope);
       return;
@@ -243,7 +261,8 @@ export function createSearchSession(document, url, prefs) {
     const doomed = [];
     let node = walker.nextNode();
     while (node) {
-      if (String(node.data ?? "").includes("bsp-origin")) doomed.push(/** @type {Comment} */ (node));
+      const comment = /** @type {Comment} */ (node);
+      if (String(comment.data ?? "").includes("bsp-origin")) doomed.push(comment);
       node = walker.nextNode();
     }
     for (const comment of doomed) comment.remove();
@@ -255,11 +274,11 @@ export function createSearchSession(document, url, prefs) {
   function scrubOriginCommentsFallback(scope) {
     if (!scope?.childNodes) return;
     for (const child of [...scope.childNodes]) {
-      if (child.nodeType === 8 && String(child.data ?? "").includes("bsp-origin")) {
+      if (child.nodeType === 8 && String(/** @type {Comment} */ (child).data ?? "").includes("bsp-origin")) {
         child.remove();
         continue;
       }
-      if (child.nodeType === 1) scrubOriginCommentsFallback(child);
+      if (child.nodeType === 1) scrubOriginCommentsFallback(/** @type {Element} */ (child));
     }
   }
 
@@ -317,13 +336,11 @@ function detectEngine(url) {
 const googleEngine = {
   name: "google",
   resultsRoot(document) {
-    return document.getElementById("rso") ?? document.getElementById("search");
+    return ENGINE_SELECTORS.google.resultsRoots.map(selector => document.querySelector(selector)).find(Boolean) ?? null;
   },
   organicItems(root) {
     const blocks = resultBlocks(root);
-    return [...root.querySelectorAll(
-      "#bsp-results > .g, #bsp-results > .tF2Cxc, #rso .g, #rso .tF2Cxc",
-    )].filter((element) => {
+    return [...root.querySelectorAll(ENGINE_SELECTORS.google.organicItems)].filter((element) => {
       if (!isGoogleOrganic(element) || isSpecialResult(element, blocks)) return false;
       if (element.parentElement?.closest(".g, .tF2Cxc")) return false;
       return true;
@@ -338,11 +355,11 @@ const googleEngine = {
 const bingEngine = {
   name: "bing",
   resultsRoot(document) {
-    return document.getElementById("b_results");
+    return ENGINE_SELECTORS.bing.resultsRoots.map(selector => document.querySelector(selector)).find(Boolean) ?? null;
   },
   organicItems(root) {
     const blocks = resultBlocks(root);
-    return [...root.querySelectorAll("#bsp-results > li.b_algo, #b_results > li.b_algo")]
+    return [...root.querySelectorAll(ENGINE_SELECTORS.bing.organicItems)]
       .filter(element => isBingOrganic(element) && !element.matches(BING_OVERVIEW) && !element.querySelector(BING_OVERVIEW)
         && !isSpecialResult(element, blocks));
   },
@@ -355,10 +372,10 @@ const baiduEngine = {
   name: "baidu",
   nativeLayout: true,
   resultsRoot(document) {
-    return document.getElementById("content_left");
+    return ENGINE_SELECTORS.baidu.resultsRoots.map(selector => document.querySelector(selector)).find(Boolean) ?? null;
   },
   organicItems(root) {
-    return [...root.querySelectorAll("#content_left > .result.c-container")]
+    return [...root.querySelectorAll(ENGINE_SELECTORS.baidu.organicItems)]
       .filter(element => !element.matches(BAIDU_OVERVIEW) && titleLink(element));
   },
   itemHref(item) {
