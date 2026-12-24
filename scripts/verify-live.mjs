@@ -17,31 +17,31 @@ if (!executablePath || !existsSync(executablePath)) {
 const LIVE_PROFILES = {
   google: {
     url: "https://www.google.com/search?q=chromium+documentation",
-    wait: "#rso h3",
+    wait: ENGINE_SELECTORS.google.liveWait,
     organic: ENGINE_SELECTORS.google.organicItems,
     pagination: "fetch",
   },
   bing: {
     url: "https://www.bing.com/search?q=chromium+documentation&rdr=1",
-    wait: "#b_results > li.b_algo h2",
+    wait: ENGINE_SELECTORS.bing.liveWait,
     organic: ENGINE_SELECTORS.bing.organicItems,
     pagination: "fetch",
   },
   duckduckgo: {
     url: "https://duckduckgo.com/?q=chromium+documentation&ia=web",
-    wait: '[data-testid="result-title-a"], article[data-testid="result"] h2 a',
+    wait: ENGINE_SELECTORS.duckduckgo.liveWait,
     organic: `${ENGINE_SELECTORS.duckduckgo.resultsList} > ${ENGINE_SELECTORS.duckduckgo.organicItem}`,
     pagination: "native",
   },
   baidu: {
     url: "https://www.baidu.com/s?wd=chromium+documentation",
-    wait: "#content_left > .result.c-container h3 a",
+    wait: ENGINE_SELECTORS.baidu.liveWait,
     organic: ENGINE_SELECTORS.baidu.organicItems,
     pagination: "fetch",
   },
 };
 const bundle = await esbuild.build({ stdin: {
-  contents: 'export { bootSearchPage } from "./src/content-boot.mjs"; export { fetchHtmlDocument } from "./src/auto-page.mjs";',
+  contents: 'export { bootSearchPage } from "./src/content-boot.mjs"; export { fetchHtmlDocument } from "./src/auto-page.mjs"; export { ENGINE_SELECTORS } from "./src/engine-selectors.mjs";',
   resolveDir: process.cwd(),
 }, bundle: true, write: false, format: "iife", globalName: "SearchLayoutLive" });
 const css = await readFile("extension/content.css", "utf8");
@@ -114,9 +114,8 @@ try {
         const result = await page.evaluate(mode => {
           liveBoot.applyPrefs({ columnMode: mode, autoPage: false });
           const box = document.querySelector("#bsp-results");
-          const engine = liveBoot.session.engine;
-          const native = engine === "duckduckgo" || engine === "baidu";
           const rootMode = document.documentElement.dataset.bspColumnMode;
+          const native = Boolean(SearchLayoutLive.ENGINE_SELECTORS[liveBoot.session.engine]?.nativeLayout);
           return {
             mode: box?.dataset.mode ?? (native ? (rootMode ?? "original") : (liveBoot.session.layoutMode ?? "original")),
             overflow: document.documentElement.scrollWidth > innerWidth + 2,
@@ -297,4 +296,12 @@ try {
   await browser.close();
   await writeFile(".scratch/live/report.json", JSON.stringify(report, null, 2));
 }
+const summary = {
+  total: report.length,
+  passed: report.filter(entry => entry.status === "passed").length,
+  skipped: report.filter(entry => entry.status === "skipped").length,
+  failed: report.filter(entry => entry.status === "failed").length,
+  skippedEngines: report.filter(entry => entry.status === "skipped").map(entry => entry.engine),
+};
+console.log(JSON.stringify({ summary }));
 if (report.some(entry => entry.status !== "skipped" && entry.status !== "passed")) process.exitCode = 1;

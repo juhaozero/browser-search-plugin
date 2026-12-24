@@ -126,7 +126,7 @@ function onSearchEntryChange() {
 let contextGuardTimer;
 /** @type {number | undefined} */
 let navigationTimer;
-/** @type {{ disconnect: () => void } | null} */
+/** @type {MutationObserver | null} */
 let titleObserver = null;
 
 function installContextGuard(view) {

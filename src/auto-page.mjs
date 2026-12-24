@@ -4,11 +4,9 @@ import { DEFAULT_PREFS, normalizePrefs } from "./preferences.mjs";
 import { duckDuckGoResultsList } from "./duckduckgo.mjs";
 import { BAIDU_HOSTS, BING_HOSTS, GOOGLE_HOSTS } from "./search-hosts.mjs";
 import { MAX_RENDERED_RESULTS } from "./result-limits.mjs";
+import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
 
 const NEAR_BOTTOM_PX = DEFAULT_PREFS.nearBottomPx;
-// Keep long-running auto-page sessions bounded so the result DOM and repeated
-// refresh scans cannot grow without limit.
-export { MAX_RENDERED_RESULTS };
 
 /**
  * @param {{
@@ -282,22 +280,22 @@ export function createAutoPager(options) {
       tip.setAttribute("aria-live", "polite");
       tip.setAttribute("aria-atomic", "true");
       tip.hidden = true;
-      const page = document.querySelector('[tpl="app/page"]')
-        ?? document.getElementById("navcnt")
-        ?? document.getElementById("page")
-        ?? document.getElementById("botstuff")
-        ?? document.getElementById("nav")
-        ?? document.getElementById("pnnext")?.closest("table")
-        ?? document.getElementById("pnnext")
-        ?? document.querySelector("#b_results > .b_pag");
-      const anchor = page?.closest("li.b_pag") ?? page;
+      const shared = ENGINE_SELECTORS.shared;
+      const page = document.querySelector(ENGINE_SELECTORS.baidu.pageTemplate)
+        ?? shared.statusAnchorIds.map(id => document.getElementById(id)).find(Boolean)
+        ?? document.getElementById(ENGINE_SELECTORS.google.paginationNext)?.closest("table")
+        ?? document.getElementById(ENGINE_SELECTORS.google.paginationNext)
+        ?? document.querySelector(ENGINE_SELECTORS.bing.paginationPage);
+      const anchor = page?.closest(shared.paginationItem) ?? page;
       const anchorParent = /** @type {Element | null} */ (anchor?.parentNode ?? null);
       if (anchorParent?.tagName === "OL" || anchorParent?.tagName === "UL") {
         // 必应分页位于列表内，状态区放在列表外以保持 HTML 结构合法。
         anchorParent.after(tip);
       }
       else if (anchorParent && anchor) anchorParent.insertBefore(tip, anchor);
-      else if (document.getElementById("web_content_wrapper")) document.getElementById("web_content_wrapper").after(tip);
+      else if (document.getElementById(ENGINE_SELECTORS.duckduckgo.resultsRoots[0])) {
+        document.getElementById(ENGINE_SELECTORS.duckduckgo.resultsRoots[0]).after(tip);
+      }
       else document.body.appendChild(tip);
     }
     return tip;
@@ -322,10 +320,11 @@ export function isNearBottom(document, metrics, nearBottomPx = NEAR_BOTTOM_PX) {
     return metrics.listBottom - (scrollY + metrics.viewportHeight) <= nearBottomPx;
   }
   const list = document.getElementById("bsp-results")
-    ?? document.getElementById("rso")
-    ?? document.getElementById("search")
-    ?? document.getElementById("b_results")
-    ?? document.getElementById("content_left")
+    ?? [
+      ...ENGINE_SELECTORS.google.resultsRoots,
+      ENGINE_SELECTORS.bing.resultsRoots[0],
+      ...ENGINE_SELECTORS.baidu.resultsRoots,
+    ].map(id => document.getElementById(id)).find(Boolean)
     ?? duckDuckGoResultsList(document);
   if (!list || typeof list.getBoundingClientRect !== "function") return false;
   const viewport = document.defaultView?.innerHeight ?? metrics?.viewportHeight;
@@ -345,7 +344,12 @@ export async function fetchHtmlDocument(url, signal) {
   if (!response.ok) throw new Error(`取下一页失败: ${response.status}`);
   const html = await response.text();
   const document = new DOMParser().parseFromString(html, "text/html");
-  if (!document.querySelector("#rso, #search, #b_results, #content_left")) throw new Error("下一页未返回搜索结果，请稍后重试");
+  const resultRoots = [
+    ...ENGINE_SELECTORS.google.resultsRoots,
+    ...ENGINE_SELECTORS.bing.resultsRoots,
+    ...ENGINE_SELECTORS.baidu.resultsRoots,
+  ].map(id => `#${id}`).join(", ");
+  if (!document.querySelector(resultRoots)) throw new Error("下一页未返回搜索结果，请稍后重试");
   const requested = new URL(url);
   if (BING_HOSTS.includes(requested.hostname) && !matchesBingPage(document, requested, response.url)) {
     throw new Error("必应返回了其他分页，请重试");
@@ -409,13 +413,13 @@ function matchesBingPage(document, requested, responseUrl) {
     if (returned.protocol !== "https:" || offset(responseUrl) !== expected
       || returned.searchParams.get("q") !== requested.searchParams.get("q")) return false;
   }
-  const pagination = document.querySelector("#b_results .b_pag");
-  const current = pagination?.querySelector(".sb_pagS, [aria-current='page']");
+  const pagination = document.querySelector(ENGINE_SELECTORS.bing.paginationContainer);
+  const current = pagination?.querySelector(ENGINE_SELECTORS.bing.paginationCurrent);
   if (current?.textContent.trim() === "1") return false;
   const currentHref = current?.getAttribute("href");
   const currentOffset = currentHref?.includes("?") ? offset(currentHref) : null;
   if (currentOffset !== null && currentOffset !== expected) return false;
-  const previous = offset(pagination?.querySelector("a.sb_pagP")?.getAttribute("href"));
-  const next = offset(pagination?.querySelector("a.sb_pagN")?.getAttribute("href"));
+  const previous = offset(pagination?.querySelector(ENGINE_SELECTORS.bing.paginationPrevious)?.getAttribute("href"));
+  const next = offset(pagination?.querySelector(ENGINE_SELECTORS.bing.paginationNextLink)?.getAttribute("href"));
   return (previous === null || previous < expected) && (next === null || next > expected);
 }

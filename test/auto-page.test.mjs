@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseHTML } from "linkedom";
-import { createAutoPager, fetchHtmlDocument, MAX_RENDERED_RESULTS } from "../src/auto-page.mjs";
+import { createAutoPager, fetchHtmlDocument } from "../src/auto-page.mjs";
 import { createSearchSession } from "../src/search-session.mjs";
+import { MAX_RENDERED_RESULTS } from "../src/result-limits.mjs";
 
 const near = { scrollY: 0, viewportHeight: 800, listBottom: 900 };
 const url = "https://www.google.com/search?q=test";

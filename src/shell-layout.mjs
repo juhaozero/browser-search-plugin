@@ -6,6 +6,7 @@ import { bingSideRails, hideBingSideRails, stackBingFactRows } from "./bing-layo
 import { alignBaiduSearchField, alignDuckDuckGoSearchField, alignEngineSearchField, restoreSearchField } from "./search-field.mjs";
 import { duckDuckGoResultsList } from "./duckduckgo.mjs";
 import { alignOverviews, BING_OVERVIEW, clearOverviews, GOOGLE_OVERVIEW } from "./ai-overview.mjs";
+import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
 
 /**
  * @param {HTMLElement} box
@@ -187,7 +188,8 @@ function applyShellLayout(document, box, metrics) {
       column.style.setProperty("float", "none", "important");
       clearHorizontalMargin(column);
       // 新版必应列是 main：内层结果列表拉满主列
-      const nestedResults = column.id === "b_results" ? null : column.querySelector("#b_results");
+      const bingResultsId = ENGINE_SELECTORS.bing.resultsRoots[0];
+      const nestedResults = column.id === bingResultsId ? null : column.querySelector(`#${bingResultsId}`);
       if (nestedResults && isElement(nestedResults)) {
         stampCentered(nestedResults);
         nestedResults.style.setProperty("display", "block", "important");
@@ -223,7 +225,8 @@ function applyShellLayout(document, box, metrics) {
       column.style.setProperty("width", "100%", "important");
       clearHorizontalMargin(column);
       column.style.setProperty("float", "none", "important");
-      const nestedResults = column.id === "b_results" ? null : column.querySelector("#b_results");
+      const bingResultsId = ENGINE_SELECTORS.bing.resultsRoots[0];
+      const nestedResults = column.id === bingResultsId ? null : column.querySelector(`#${bingResultsId}`);
       if (nestedResults && isElement(nestedResults)) {
         stampCentered(nestedResults);
         nestedResults.style.setProperty("display", "block", "important");
@@ -286,14 +289,14 @@ function applyShellLayout(document, box, metrics) {
  * @returns {HTMLElement | null}
  */
 function findResultColumn(document, shell) {
-  const google = document.getElementById("center_col");
+  const google = document.getElementById(ENGINE_SELECTORS.google.resultColumnId);
   if (google) return google;
   // 新版必应壳是 #b_content：flex 子项必须是 main（内含 #b_results），不能是嵌套的 ol
-  if (shell?.id === "b_content") {
-    const main = shell.querySelector(":scope > main");
+  if (shell?.id === ENGINE_SELECTORS.bing.shellId) {
+    const main = shell.querySelector(ENGINE_SELECTORS.bing.columnMain);
     if (main && isElement(main)) return main;
   }
-  return document.getElementById("b_results")
+  return document.getElementById(ENGINE_SELECTORS.bing.resultsRoots[0])
     ?? boxParentFallback(document);
 }
 
@@ -312,7 +315,8 @@ function hasLeadingShellSibling(shell, column) {
   for (const child of shell.children) {
     if (child === column) return false;
     if (!isElement(child) || !isDisplayed(child) || child.contains(column)) continue;
-    if (child.id === "rhs" || child.querySelector("#rhs")) continue;
+    const rhsId = ENGINE_SELECTORS.shared.rightColumnId;
+    if (child.id === rhsId || child.querySelector(`#${rhsId}`)) continue;
     if (child.tagName === "SCRIPT" || child.tagName === "STYLE") continue;
     return true;
   }
@@ -331,7 +335,8 @@ function spanLeadingShellRows(shell, column) {
   for (const child of shell.children) {
     if (child === column) break;
     if (!isElement(child) || !isDisplayed(child) || child.contains(column)) continue;
-    if (child.id === "rhs" || child.querySelector("#rhs")) continue;
+    const rhsId = ENGINE_SELECTORS.shared.rightColumnId;
+    if (child.id === rhsId || child.querySelector(`#${rhsId}`)) continue;
     if (child.tagName === "SCRIPT" || child.tagName === "STYLE") continue;
     spanned = true;
     if (child.matches(overview)) {
@@ -403,7 +408,7 @@ function neutralizePageLeftBias(document) {
 function expandLayoutRoots(document) {
   /** @type {(string | HTMLElement)[]} */
   const roots = ["main", "cnt", "rcnt"];
-  const bingMain = document.querySelector("#b_content > main");
+  const bingMain = document.querySelector(ENGINE_SELECTORS.bing.main);
   if (bingMain && isElement(bingMain)) {
     stampCentered(bingMain);
     bingMain.style.setProperty("display", "block", "important");
@@ -480,7 +485,9 @@ function realign(document, layout) {
     const viewportWidth = layout.viewportWidth ?? (root.clientWidth || measureViewport());
     const mode = root.dataset.bspColumnMode;
     if (viewportWidth && (mode === "single-center" || mode === "double")) {
-      const list = baidu ? document.getElementById("content_left") : duckDuckGoResultsList(document);
+      const list = baidu
+        ? ENGINE_SELECTORS.baidu.resultsRoots.map(id => document.getElementById(id)).find(Boolean)
+        : duckDuckGoResultsList(document);
       // The native left rail can offset a viewport-wide list even after its width is uncapped.
       root.style.removeProperty("--bsp-native-offset");
       const { left, width } = rectOf(list);
@@ -510,12 +517,17 @@ function realign(document, layout) {
   alignResultsBox(box, layout.viewportWidth ?? viewportWidth);
 }
 
+function firstMatch(document, selectors) {
+  for (const selector of selectors) {
+    const element = document.querySelector(selector);
+    if (element) return element;
+  }
+  return null;
+}
+
 function alignNativeBars(document, viewportWidth, baidu) {
-  const tabs = baidu ? document.querySelector("#s_tab_inner, #s_tab .s_tab_inner") ?? document.getElementById("s_tab")
-    : document.querySelector("#react-duckbar nav") ?? document.querySelector("#react-duckbar, .zcm-wrap");
-  const filters = baidu ? document.querySelector('[tpl="app/search-tool"]')
-    : document.querySelector('nav:has([data-testid="date-filter-trigger"], [data-testid="privacy-reminder"])')
-      ?? document.querySelector(".metabar__in, #react-filters");
+  const tabs = firstMatch(document, baidu ? ENGINE_SELECTORS.baidu.tabs : ENGINE_SELECTORS.duckduckgo.tabs);
+  const filters = firstMatch(document, baidu ? ENGINE_SELECTORS.baidu.filters : ENGINE_SELECTORS.duckduckgo.filters);
   for (const bar of document.querySelectorAll("[data-bsp-native-bar]")) {
     if (bar === tabs || bar === filters) continue;
     bar.removeAttribute("data-bsp-native-bar");
@@ -532,7 +544,10 @@ function alignNativeBars(document, viewportWidth, baidu) {
 }
 
 function visibleAside(document) {
-  if (document.getElementById("b_results") || document.getElementById("b_header")) {
+  const bingLayout = ENGINE_SELECTORS.bing.layoutMarkers
+    .map(id => document.getElementById(id))
+    .some(Boolean);
+  if (bingLayout) {
     if (document.documentElement.dataset.bspBingSidebar !== "show") return null;
     const shell = findLayoutShell(document);
     return bingSideRails(document, shell, findResultColumn(document, shell)).find(isDisplayed) ?? null;

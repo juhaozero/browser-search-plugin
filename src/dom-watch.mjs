@@ -5,10 +5,10 @@ import { GOOGLE_OVERVIEW } from "./ai-overview.mjs";
 import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
 
 const RESULTS_WATCH_IDS = [
-  ...ENGINE_SELECTORS.google.resultsRoots.map(selector => selector.replace(/^#/, "")),
+  ...ENGINE_SELECTORS.google.resultsRoots,
   "center_col",
-  ...ENGINE_SELECTORS.bing.resultsRoots.map(selector => selector.replace(/^#/, "")),
-  ...ENGINE_SELECTORS.duckduckgo.resultsRoots.map(selector => selector.replace(/^#/, "")),
+  ...ENGINE_SELECTORS.bing.resultsRoots,
+  ...ENGINE_SELECTORS.duckduckgo.resultsRoots,
 ];
 const GOOGLE_OVERVIEW_COLUMNS = '#m-x-content, [data-container-id="main-col"], [data-container-id="right-col"], [data-rl]';
 const SITE_ICON_ATTRIBUTES = ["src", "data-src"];
@@ -55,8 +55,14 @@ function resolveResultsWatchRoot(document) {
     const el = document.getElementById(id);
     if (el) return el;
   }
-  const baiduResults = document.getElementById("content_left");
-  return baiduResults?.closest("#wrapper_wrapper") ?? baiduResults?.closest("#wrapper") ?? baiduResults?.parentElement ?? null;
+  const baiduResults = ENGINE_SELECTORS.baidu.resultsRoots
+    .map(id => document.getElementById(id))
+    .find(Boolean) ?? null;
+  for (const id of ENGINE_SELECTORS.baidu.watchWrappers) {
+    const wrapper = baiduResults?.closest(`#${id}`);
+    if (wrapper) return wrapper;
+  }
+  return baiduResults?.parentElement ?? null;
 }
 
 /**

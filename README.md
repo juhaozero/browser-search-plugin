@@ -14,7 +14,7 @@ Chrome 扩展：把 **Google、Bing、DuckDuckGo 和百度的桌面网页搜索�
 - **列模式**：自动 / 原始 / 单列 / 单列居中 / 双列（结果以卡片形式排列）；自动模式在宽屏用双列、窄屏用单列居中；右键工具栏图标可直接切换，悬停标题显示当前模式
 - **工具栏右键菜单**：任意页面均可切换布局偏好；已打开的结果页通过 `storage` 订阅立即生效，文案跟随弹窗语言。菜单底部可打开 [GitHub 项目主页](https://github.com/juhaozero/browser-search-plugin/)
 - **AI 摘要布局**：单列居中和双列模式将识别到的 Google AI 概览、Bing Copilot 答案、DuckDuckGo Search Assist 和百度 AI 回答卡片在页面中居中。Google AI 概览在结果之后出现时，也会从首次显示起居中
-- **自动翻页**：滚到底部时，在同一页接上下一页的自然结果。开启时隐藏原生页码，关闭后恢复手动分页
+- **自动翻页**：滚到底部时，在同一页接上下一页的自然结果。开启时隐藏原生页码，关闭后恢复手动分页；最多保留 1000 条有效结果，达到上限后停止并提示
 - **DuckDuckGo**：有「更多结果」按钮时，自动翻页沿用扩展的批次设置。网站开启自己的无限滚动时，加载由网站控制
 - **百度**：支持四种布局和自动翻页。居中模式会对齐搜索框、主导航和筛选栏。调整布局时隐藏已识别的相关搜索模块
 - **加载状态**：显示已追加页数；失败后可点击重试；默认每追加 10 页暂停（可在「高级 → 翻页设置」调整为 1–50 页），可点击继续加载，并提供返回顶部按钮
@@ -75,15 +75,16 @@ npm run build
 | `npm run build`        | 用 esbuild 打包 `content.js` / `popup.js` / `background.js`，并产出 `dist/` |
 | `npm test`             | 运行 Node 内置测试（linkedom）                                              |
 | `npm run lint`         | ESLint 检查源码、脚本与测试                                                 |
+| `npm run typecheck`    | 检查运行时 JSDoc/TypeScript 契约类型                                        |
 | `npm run sync`         | 同步版本、内容脚本域名和 CSS 布局常量                                       |
 | `npm run test:browser` | 本机 Chromium 布局回归                                                      |
 | `npm run test:live`    | 真实页面验证，先构建；可能被搜索引擎验证页面阻断                            |
 
-开发环境要求 Node.js 24+。`npm test` 自动发现 `test/` 下所有 `*.test.mjs`，浏览器测试单独运行。
+开发环境要求 Node.js 24+。`npm test` 自动发现 `test/` 下所有 `*.test.mjs`，浏览器测试单独运行。ESLint 与 Node 内置测试不能校验 JSDoc 声明的运行时接口，因此使用 TypeScript 的 `--allowJs --checkJs` 检查 `src/boot.mjs`、`src/content.mjs` 及其依赖图；启用 `strict` 模式但暂时关闭 `strictNullChecks` 和 `noImplicitAny`，定位为运行时接口契约检查，而不是全仓库严格类型迁移。
 
 `extension/manifest.json` 的版本号为唯一来源，发版只修改这里；运行 `npm run sync` 或 `npm run build` 后提交同步的 `package.json` 与 `package-lock.json`。域名权限统一维护在 `src/search-hosts.mjs`，布局尺寸统一维护在 `src/layout-constants.mjs`，构建时同步 manifest 与 CSS 生成区。弹窗、状态条与右键菜单按浏览器界面语言自动显示英文、简体中文或繁体中文，不再保存界面语言偏好。Chrome 网上应用店的名称/简介走 `extension/_locales/`（`en`、`zh_CN`、`zh_TW`）与 `default_locale`，与弹窗内自建文案相互独立；另有 `ja`、`es`、`de`、`fr`、`ko` 的商店名称和简介，弹窗界面仍为 EN／简体中文／繁體中文。
 
-PR 与推送通过 GitHub Actions 执行 lint、单元测试、构建和生成文件一致性检查。浏览器及真实页面检查可在 Actions 手动运行时勾选。
+PR 与推送通过 GitHub Actions 执行 lint、类型检查、单元测试、构建和生成文件一致性检查。类型检查作为现有 `check` 任务的一步运行，只覆盖核心运行时依赖图，不改变浏览器及真实页面检查的手动触发策略。
 
 主要目录：
 

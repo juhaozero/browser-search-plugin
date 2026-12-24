@@ -29,7 +29,7 @@
 ## 生成资产与验收
 
 - 版本号以 `extension/manifest.json` 为准。内容脚本匹配范围以 `src/search-hosts.mjs` 为准，CSS 生成区的布局常量以 `src/layout-constants.mjs` 为准。改权威来源后运行 `npm run sync` 或 `npm run build`，核对生成差异。
-- 提交前运行 `npm run lint`、`npm test`、`npm run build` 和 `git diff --check`。生成的受版本控制文件只能出现预期差异。日常 CI 执行静态检查、单元测试、构建和生成一致性检查。
+- 提交前运行 `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` 和 `git diff --check`。生成的受版本控制文件只能出现预期差异。日常 CI 执行 lint、类型检查、单元测试、构建和生成一致性检查。
 - 界面或运行行为变更必须在构建后执行 `npm run test:browser`。可以设置 `CHROME_PATH` 指向 Chrome 或 Chromium。站点布局变更至少覆盖受影响引擎、窄屏和还原场景。共享模块变更检查四个引擎的相关路径。CI 中浏览器及真实页面任务通过手动工作流触发。
 - 单元回归使用 Node 测试和本地夹具，浏览器回归验证真实 DOM 或已安装扩展。可复现的缺陷优先补一条能在修复前失败的用例。样式微调可用现有浏览器场景验证。
 - 需要确认第三方页面当前行为时，构建后使用 `npm run test:live` 或进行针对性实测。区分真实站点、浏览器夹具和单元模拟，记录验证码、网络或其他覆盖限制。

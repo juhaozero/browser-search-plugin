@@ -34,8 +34,23 @@ export function createDuckDuckGoSession(document, prefs) {
       .filter(item => !duplicates.has(item) && duckDuckGoTitleLink(item));
   }
 
+  function shouldCap() {
+    return autoPage && columnMode !== "original";
+  }
+
+  function clearOverflow() {
+    for (const item of overflowItems) {
+      overflowItems.delete(item);
+      if (!duplicates.has(item)) item.removeAttribute(DUPLICATE);
+    }
+  }
+
   function cappedItems() {
     const all = rawItems();
+    if (!shouldCap()) {
+      clearOverflow();
+      return { current: all, overflow: 0 };
+    }
     const kept = all.slice(0, MAX_RENDERED_RESULTS);
     const nextOverflow = new Set(all.slice(MAX_RENDERED_RESULTS));
     for (const item of overflowItems) {
@@ -51,7 +66,8 @@ export function createDuckDuckGoSession(document, prefs) {
   }
 
   function items() {
-    return rawItems().slice(0, MAX_RENDERED_RESULTS);
+    const all = rawItems();
+    return shouldCap() ? all.slice(0, MAX_RENDERED_RESULTS) : all;
   }
 
   function nextControl() {
@@ -92,6 +108,7 @@ export function createDuckDuckGoSession(document, prefs) {
     const list = duckDuckGoResultsList(document);
     if (!list) return false;
     if (scanEndText(list)) return true;
+    const wrapperId = ENGINE_SELECTORS.duckduckgo.resultsRoots[0];
     let branch = list;
     let parent = list.parentElement;
     while (parent) {
@@ -99,7 +116,7 @@ export function createDuckDuckGoSession(document, prefs) {
         if (child === branch || child.contains(list)) continue;
         if (scanEndText(child)) return true;
       }
-      if (parent === document.body || parent.id === "web_content_wrapper") break;
+      if (parent === document.body || parent.id === wrapperId) break;
       branch = parent;
       parent = parent.parentElement;
     }
@@ -181,6 +198,7 @@ export function createDuckDuckGoSession(document, prefs) {
     apply(next) {
       if (next.columnMode) columnMode = resolveColumnMode(next.columnMode, document?.defaultView?.innerWidth);
       if (typeof next.autoPage === "boolean") autoPage = next.autoPage;
+      cappedItems();
     },
     // The stylesheet lays out native list items in place, including newly rendered batches.
     refresh() {

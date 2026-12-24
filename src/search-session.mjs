@@ -51,8 +51,12 @@ export function nextPageUrl(url, document) {
     parsed.searchParams.delete("rdr");
     parsed.searchParams.delete("rdrig");
   }
-  const href = document?.querySelector(bing ? "a.sb_pagN[href]" : "a#pnnext[href]")?.getAttribute("href");
-  if (!href && document?.querySelector(bing ? "a.sb_pagP[href]" : "a#pnprev[href]")) return null;
+  const href = document?.querySelector(bing
+    ? ENGINE_SELECTORS.bing.paginationNextHref
+    : ENGINE_SELECTORS.google.paginationNextHref)?.getAttribute("href");
+  if (!href && document?.querySelector(bing
+    ? ENGINE_SELECTORS.bing.paginationPreviousHref
+    : ENGINE_SELECTORS.google.paginationPreviousHref)) return null;
   if (href) {
     try {
       const next = new URL(href, parsed);
@@ -132,7 +136,9 @@ export function createSearchSession(document, url, prefs) {
       if (fresh.length === 0) return { added: 0, stopped: true };
       const dest = document.getElementById("bsp-results") ?? engine.resultsRoot(document);
       if (!dest) return { added: 0, stopped: true };
-      const pagination = engine.nativeLayout ? dest.querySelector(':scope > #page, :scope > [tpl="app/page"]') : null;
+      const pagination = engine.nativeLayout
+        ? dest.querySelector(ENGINE_SELECTORS.baidu.pagination)
+        : null;
       let added = 0;
       for (const item of fresh) {
         const card = document.importNode(item, true);
@@ -235,8 +241,8 @@ export function createSearchSession(document, url, prefs) {
         ...ENGINE_SELECTORS.bing.resultsRoots,
         ...ENGINE_SELECTORS.baidu.resultsRoots,
         ...ENGINE_SELECTORS.duckduckgo.resultsRoots,
-        "#center_col",
-      ].map(selector => selector.replace(/^#/, ""));
+        "center_col",
+      ];
       for (const id of new Set(fallbackIds)) {
         const el = document.getElementById(id);
         if (el) scrubOriginComments(el);
@@ -336,7 +342,7 @@ function detectEngine(url) {
 const googleEngine = {
   name: "google",
   resultsRoot(document) {
-    return ENGINE_SELECTORS.google.resultsRoots.map(selector => document.querySelector(selector)).find(Boolean) ?? null;
+    return ENGINE_SELECTORS.google.resultsRoots.map(id => document.getElementById(id)).find(Boolean) ?? null;
   },
   organicItems(root) {
     const blocks = resultBlocks(root);
@@ -355,7 +361,7 @@ const googleEngine = {
 const bingEngine = {
   name: "bing",
   resultsRoot(document) {
-    return ENGINE_SELECTORS.bing.resultsRoots.map(selector => document.querySelector(selector)).find(Boolean) ?? null;
+    return ENGINE_SELECTORS.bing.resultsRoots.map(id => document.getElementById(id)).find(Boolean) ?? null;
   },
   organicItems(root) {
     const blocks = resultBlocks(root);
@@ -370,9 +376,9 @@ const bingEngine = {
 
 const baiduEngine = {
   name: "baidu",
-  nativeLayout: true,
+  nativeLayout: ENGINE_SELECTORS.baidu.nativeLayout,
   resultsRoot(document) {
-    return ENGINE_SELECTORS.baidu.resultsRoots.map(selector => document.querySelector(selector)).find(Boolean) ?? null;
+    return ENGINE_SELECTORS.baidu.resultsRoots.map(id => document.getElementById(id)).find(Boolean) ?? null;
   },
   organicItems(root) {
     return [...root.querySelectorAll(ENGINE_SELECTORS.baidu.organicItems)]
