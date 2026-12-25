@@ -1,64 +1,58 @@
 :root {
   color-scheme: light dark;
-  --bsp-bg: #f4f7fb;
+  --bsp-bg: #eef2f8;
   --bsp-surface: #ffffff;
-  --bsp-surface-soft: #fbfcfe;
+  --bsp-surface-soft: #f5f8fc;
   --bsp-surface-hover: #ffffff;
   --bsp-ink: #152033;
-  --bsp-muted: #5b6b82;
-  --bsp-subtle: #7b8aa3;
-  --bsp-line: #d9e2ef;
-  --bsp-line-strong: #b7c8e4;
+  --bsp-muted: #55657c;
+  --bsp-subtle: #68788f;
+  --bsp-line: #dfe7f1;
+  --bsp-line-strong: #c4d0e2;
   --bsp-primary: #2f6fed;
-  --bsp-primary-soft: #e8f0ff;
+  --bsp-primary-soft: #e9f1ff;
   --bsp-primary-deep: #1f54c7;
-  --bsp-segment-bg: #eef3fa;
-  --bsp-segment-line: rgba(217, 226, 239, 0.72);
-  --bsp-segment-pressed-line: rgba(199, 212, 231, 0.9);
-  --bsp-segment-hover: rgba(255, 255, 255, 0.55);
-  --bsp-segment-shadow: 0 1px 3px rgba(21, 32, 51, 0.12);
-  --bsp-mark-shadow: 0 4px 12px rgba(47, 111, 237, 0.14);
-  --bsp-selected-bg: linear-gradient(180deg, #f4f8ff, var(--bsp-primary-soft));
-  --bsp-selected-solid: #edf3ff;
-  --bsp-track: #c9d4e5;
-  --bsp-thumb: #ffffff;
-  --bsp-cta-bg: #1f54c7;
+  --bsp-segment-track: #e9eef6;
+  --bsp-segment-active: #ffffff;
+  --bsp-segment-shadow: 0 1px 2px rgba(21, 32, 51, 0.12);
+  --bsp-switch-track: #c5d1e2;
+  --bsp-switch-thumb: #ffffff;
+  --bsp-cta-bg: #2f6fed;
   --bsp-cta-ink: #ffffff;
-  --bsp-inset: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
-  --bsp-selected-shadow: 0 0 0 1px rgba(47, 111, 237, 0.18), 0 6px 14px rgba(47, 111, 237, 0.10);
-  --bsp-radius: 14px;
-  --bsp-radius-sm: 10px;
-  --bsp-ease: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bsp-danger: #b42318;
+  --bsp-danger-soft: #fff5f4;
+  --bsp-danger-line: rgba(180, 35, 24, 0.35);
+  --bsp-card-shadow: 0 1px 2px rgba(21, 32, 51, 0.04);
+  --bsp-focus: rgba(47, 111, 237, 0.38);
+  --bsp-ease: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bsp-bg: #0f1622;
     --bsp-surface: #182231;
-    --bsp-surface-soft: #141d2a;
-    --bsp-surface-hover: #1d2939;
+    --bsp-surface-soft: #1d2939;
+    --bsp-surface-hover: #223247;
     --bsp-ink: #e8eef8;
-    --bsp-muted: #9fb0c8;
-    --bsp-subtle: #8296b3;
+    --bsp-muted: #a7b6cb;
+    --bsp-subtle: #8b9db6;
     --bsp-line: #2b3a50;
-    --bsp-line-strong: #3d5475;
+    --bsp-line-strong: #405679;
     --bsp-primary: #7aa4ff;
     --bsp-primary-soft: #1e335c;
     --bsp-primary-deep: #a9c6ff;
-    --bsp-segment-bg: #121a26;
-    --bsp-segment-line: rgba(43, 58, 80, 0.9);
-    --bsp-segment-pressed-line: rgba(61, 84, 117, 0.9);
-    --bsp-segment-hover: rgba(255, 255, 255, 0.06);
-    --bsp-segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    --bsp-mark-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    --bsp-selected-bg: linear-gradient(180deg, #1a2c4d, #1e335c);
-    --bsp-selected-solid: #1a2c4d;
-    --bsp-track: #3a4b63;
-    --bsp-thumb: #e8eef8;
+    --bsp-segment-track: #111a27;
+    --bsp-segment-active: #26364d;
+    --bsp-segment-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --bsp-switch-track: #3a4b63;
+    --bsp-switch-thumb: #eef4ff;
     --bsp-cta-bg: #8db4ff;
     --bsp-cta-ink: #0b1424;
-    --bsp-inset: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
-    --bsp-selected-shadow: 0 0 0 1px rgba(122, 164, 255, 0.28), 0 6px 14px rgba(0, 0, 0, 0.2);
+    --bsp-danger: #ff9b8f;
+    --bsp-danger-soft: #2a1d20;
+    --bsp-danger-line: rgba(255, 155, 143, 0.4);
+    --bsp-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+    --bsp-focus: rgba(122, 164, 255, 0.5);
   }
 }
 
@@ -75,27 +69,15 @@ body {
   margin: 0;
 }
 
-/* 弹窗宽度由内容决定；背景放在 html 上，多余留白不会露出白边 */
 html {
-  background:
-    radial-gradient(120% 80% at 0% 0%, rgba(47, 111, 237, 0.12), transparent 55%),
-    radial-gradient(90% 70% at 100% 0%, rgba(47, 111, 237, 0.06), transparent 50%),
-    var(--bsp-bg);
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    background:
-      radial-gradient(120% 80% at 0% 0%, rgba(122, 164, 255, 0.14), transparent 55%),
-      radial-gradient(90% 70% at 100% 0%, rgba(122, 164, 255, 0.08), transparent 50%),
-      var(--bsp-bg);
-  }
+  background: var(--bsp-bg);
 }
 
 body {
   min-width: 320px;
   width: 400px;
   margin-inline: auto;
+  background: var(--bsp-bg);
   color: var(--bsp-ink);
   font-family:
     "Segoe UI Variable Text",
@@ -110,66 +92,72 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.bsp-shell {
-  padding: 14px 14px 12px;
-  display: grid;
-  gap: 9px;
+button,
+input,
+select {
+  font: inherit;
 }
 
-/* ---------- 品牌区 ---------- */
+/* ---------- shell & header ---------- */
+
+.bsp-shell {
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 6px;
+}
 
 .bsp-hero {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 11px;
+  display: flex;
   align-items: center;
-  padding: 2px 3px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  gap: 10px;
+  padding: 1px 2px 0;
 }
 
 .bsp-mark {
-  width: 40px;
-  height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  color: var(--bsp-primary);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   background: var(--bsp-primary-soft);
-  box-shadow: var(--bsp-mark-shadow);
+  color: var(--bsp-primary);
+  flex: none;
 }
 
 .bsp-hero-copy h1 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 680;
+  font-size: 15px;
+  font-weight: 660;
   line-height: 1.25;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .bsp-hero-copy p {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: var(--bsp-muted);
   font-size: 12px;
   line-height: 1.35;
 }
 
-/* ---------- 通用卡片 ---------- */
+/* ---------- surfaces ---------- */
 
-.bsp-form:not([hidden]) {
-  display: grid;
-  gap: 7px;
-}
-
+.bsp-panel,
 .bsp-section {
   margin: 0;
-  padding: 10px;
+  padding: 12px;
   border: 1px solid var(--bsp-line);
-  border-radius: var(--bsp-radius);
+  border-radius: 14px;
   background: var(--bsp-surface);
-  box-shadow: var(--bsp-inset);
+  box-shadow: var(--bsp-card-shadow);
+}
+
+.bsp-panel {
+  padding-bottom: 10px;
+}
+
+.bsp-form {
+  display: grid;
+  gap: 8px;
 }
 
 .bsp-section-head {
@@ -177,39 +165,45 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 
 .bsp-section-head h2 {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--bsp-ink);
+  line-height: 1.35;
 }
 
-.bsp-section-hint {
-  font-size: 11px;
-  color: var(--bsp-subtle);
+.bsp-divider {
+  height: 1px;
+  margin: 7px 0;
+  background: var(--bsp-line);
 }
 
-.bsp-field-hint {
-  margin: 6px 0 0;
+.bsp-notice {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bsp-line);
+  border-radius: 10px;
+  background: var(--bsp-surface);
   color: var(--bsp-muted);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
-.bsp-form [aria-invalid="true"] {
-  border-color: #c0352b !important;
+.bsp-notice-error {
+  border-color: var(--bsp-danger-line);
+  background: var(--bsp-danger-soft);
+  color: var(--bsp-danger);
 }
 
-/* ---------- 新手引导 ---------- */
+/* ---------- onboarding ---------- */
 
 .bsp-onboarding-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
@@ -220,22 +214,22 @@ body {
   grid-template-rows: auto 1fr;
   justify-items: center;
   gap: 6px;
-  padding: 9px 4px;
-  border: 1px solid var(--bsp-line);
-  border-radius: var(--bsp-radius-sm);
+  padding: 9px 4px 8px;
+  border-radius: 10px;
   background: var(--bsp-surface-soft);
   color: var(--bsp-ink);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.35;
   text-align: center;
 }
 
 .bsp-onboarding-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--bsp-radius-sm);
+  width: 32px;
+  height: 28px;
+  border-radius: 9px;
   background: var(--bsp-primary-soft);
   color: var(--bsp-primary-deep);
 }
@@ -290,15 +284,19 @@ body {
 
 #bsp-onboarding-try {
   width: 100%;
-  min-height: 40px;
+  min-height: 38px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--bsp-radius-sm);
+  border-radius: 9px;
   background: var(--bsp-cta-bg);
   color: var(--bsp-cta-ink);
-  font: inherit;
   font-weight: 650;
   cursor: pointer;
+  transition: filter var(--bsp-ease);
+}
+
+#bsp-onboarding-try:hover {
+  filter: brightness(0.96);
 }
 
 #bsp-onboarding-skip {
@@ -307,15 +305,18 @@ body {
   margin: 4px auto 0;
   padding: 4px 12px;
   border: 0;
-  border-radius: var(--bsp-radius-sm);
+  border-radius: 8px;
   background: transparent;
   color: var(--bsp-muted);
-  font: inherit;
   cursor: pointer;
 }
 
+#bsp-onboarding-skip:hover {
+  color: var(--bsp-ink);
+}
+
 .bsp-onboarding button:focus-visible {
-  outline: 2px solid var(--bsp-primary);
+  outline: 2px solid var(--bsp-focus);
   outline-offset: 2px;
 }
 
@@ -324,42 +325,226 @@ body {
   cursor: wait;
 }
 
-/* ---------- 阅读预设 ---------- */
+#bsp-onboarding-error {
+  color: var(--bsp-danger);
+  text-align: center;
+}
 
-.bsp-preset-row {
+/* ---------- layout modes ---------- */
+
+.bsp-mode-grid {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--bsp-line);
-  border-radius: var(--bsp-radius);
-  background: var(--bsp-surface);
-  box-shadow: var(--bsp-inset);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
 }
 
-.bsp-preset-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.bsp-preset-label {
+.bsp-mode {
+  position: relative;
+  display: block;
   margin: 0;
-  font-size: 12.5px;
-  font-weight: 650;
-  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.bsp-mode input,
+.bsp-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bsp-mode-tile {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border: 1px solid var(--bsp-line);
+  border-radius: 10px;
+  background: var(--bsp-surface-soft);
   color: var(--bsp-ink);
-  text-transform: none;
+  transition:
+    border-color var(--bsp-ease),
+    background-color var(--bsp-ease),
+    color var(--bsp-ease);
+}
+
+.bsp-mode-icon {
+  display: inline-flex;
+  color: var(--bsp-subtle);
+  transition: color var(--bsp-ease);
+}
+
+.bsp-mode-icon svg {
+  display: block;
+  width: 26px;
+  height: 19px;
+}
+
+.bsp-mode-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.bsp-mode:hover .bsp-mode-tile {
+  border-color: var(--bsp-line-strong);
+  background: var(--bsp-surface-hover);
+}
+
+.bsp-mode input:focus-visible + .bsp-mode-tile {
+  outline: 2px solid var(--bsp-focus);
+  outline-offset: 2px;
+}
+
+.bsp-mode input:checked + .bsp-mode-tile {
+  border-color: var(--bsp-primary);
+  background: var(--bsp-primary-soft);
+  box-shadow: 0 0 0 1px var(--bsp-primary);
+  color: var(--bsp-primary-deep);
+}
+
+.bsp-mode input:checked + .bsp-mode-tile .bsp-mode-icon {
+  color: var(--bsp-primary);
+}
+
+.bsp-mode-help {
+  margin: 7px 1px 0;
+  color: var(--bsp-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* ---------- rows & switches ---------- */
+
+.bsp-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.bsp-autopage {
+  min-height: 0;
+  padding: 3px 0;
+}
+
+.bsp-row-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.bsp-row-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.bsp-row-desc {
+  color: var(--bsp-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.bsp-switch-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--bsp-switch-track);
+  flex: none;
+  transition: background-color var(--bsp-ease);
+}
+
+.bsp-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bsp-switch-thumb);
+  box-shadow: 0 1px 2px rgba(21, 32, 51, 0.28);
+  transition: transform var(--bsp-ease);
+}
+
+.bsp-toggle input:checked + .bsp-switch-track {
+  background: var(--bsp-primary);
+}
+
+.bsp-toggle input:checked + .bsp-switch-track::after {
+  transform: translateX(16px);
+}
+
+.bsp-toggle input:focus-visible + .bsp-switch-track {
+  outline: 2px solid var(--bsp-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- segmented controls ---------- */
+
+.bsp-preset-chips,
+.bsp-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--bsp-segment-track);
+}
+
+.bsp-preset-chips button,
+.bsp-tabs [role="tab"] {
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bsp-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--bsp-ease),
+    color var(--bsp-ease),
+    box-shadow var(--bsp-ease);
+}
+
+.bsp-preset-chips button:hover,
+.bsp-tabs [role="tab"]:hover {
+  color: var(--bsp-ink);
+}
+
+.bsp-preset-chips button:focus-visible,
+.bsp-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--bsp-focus);
+  outline-offset: 1px;
+}
+
+.bsp-preset-chips button[aria-pressed="true"],
+.bsp-tabs [role="tab"][aria-selected="true"] {
+  background: var(--bsp-segment-active);
+  color: var(--bsp-primary-deep);
+  font-weight: 650;
+  box-shadow: var(--bsp-segment-shadow);
 }
 
 .bsp-preset-status {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--bsp-primary-soft);
-  color: var(--bsp-primary-deep);
-  font-size: 11.5px;
-  font-weight: 650;
-  line-height: 1.3;
+  color: var(--bsp-muted);
+  font-size: 12px;
 }
 
 /* 保留徽标占位，切换预设时弹窗高度不跳动 */
@@ -367,468 +552,125 @@ body {
   visibility: hidden;
 }
 
-.bsp-preset-chips {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--bsp-segment-line);
-  border-radius: 11px;
-  background: var(--bsp-segment-bg);
-}
+/* ---------- more settings ---------- */
 
-.bsp-preset-chips button {
-  min-height: 30px;
-  height: auto;
-  padding: 5px 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--bsp-muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    border-color var(--bsp-ease),
-    background-color var(--bsp-ease),
-    color var(--bsp-ease),
-    box-shadow var(--bsp-ease);
-}
-
-.bsp-preset-chips button:hover {
-  border-color: transparent;
-  background: var(--bsp-segment-hover);
-  color: var(--bsp-ink);
-}
-
-.bsp-preset-chips button[aria-pressed="true"] {
-  border-color: var(--bsp-segment-pressed-line);
-  color: var(--bsp-primary-deep);
-  background: var(--bsp-surface);
-  box-shadow: var(--bsp-segment-shadow);
-  font-weight: 650;
-}
-
-.bsp-preset-chips button:focus-visible {
-  outline: 2px solid var(--bsp-primary);
-  outline-offset: 2px;
-}
-
-/* ---------- 布局 ---------- */
-
-.bsp-layout {
-  padding: 10px 12px 9px;
-}
-
-.bsp-mode-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-}
-
-.bsp-mode {
-  margin: 0;
-  cursor: pointer;
-}
-
-.bsp-mode input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bsp-mode-card {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-height: 74px;
-  padding: 7px 9px;
-  border: 1px solid var(--bsp-line);
-  border-radius: var(--bsp-radius-sm);
-  background: var(--bsp-surface-soft);
-  color: var(--bsp-ink);
-  transition:
-    border-color var(--bsp-ease),
-    background-color var(--bsp-ease),
-    box-shadow var(--bsp-ease);
-}
-
-.bsp-mode-icon {
-  color: var(--bsp-primary);
-  display: inline-flex;
-}
-
-.bsp-mode-icon svg {
-  width: 34px;
-  height: 24px;
-}
-
-.bsp-mode-text {
-  display: grid;
-  gap: 1px;
-}
-
-.bsp-mode-title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.bsp-mode-desc {
-  font-size: 11px;
-  color: var(--bsp-muted);
-  line-height: 1.3;
-}
-
-.bsp-mode:hover .bsp-mode-card {
-  border-color: var(--bsp-line-strong);
-  background: var(--bsp-surface-hover);
-}
-
-.bsp-mode:focus-within .bsp-mode-card,
-.bsp-mode input:focus-visible + .bsp-mode-card {
-  outline: 2px solid rgba(47, 111, 237, 0.35);
-  outline-offset: 2px;
-}
-
-.bsp-mode input:checked + .bsp-mode-card {
-  border-color: var(--bsp-primary);
-  background: var(--bsp-selected-bg);
-  box-shadow: var(--bsp-selected-shadow);
-}
-
-.bsp-mode input:checked + .bsp-mode-card .bsp-mode-title {
-  color: var(--bsp-primary-deep);
-}
-
-.bsp-mode input:checked + .bsp-mode-card .bsp-mode-desc {
-  color: var(--bsp-primary-deep);
-  opacity: 0.82;
-}
-
-/* 自动翻页开关行 */
-
-.bsp-switch {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
-  align-items: center;
-  margin: 7px 0 0;
-  padding: 5px 10px;
-  border: 1px solid var(--bsp-line);
-  border-radius: var(--bsp-radius-sm);
-  background: var(--bsp-surface-soft);
-  cursor: pointer;
-  transition:
-    border-color var(--bsp-ease),
-    background-color var(--bsp-ease);
-}
-
-.bsp-switch:hover {
-  border-color: var(--bsp-line-strong);
-  background: var(--bsp-surface-hover);
-}
-
-.bsp-switch input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bsp-switch-copy {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.bsp-switch-title {
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.bsp-switch-desc {
-  font-size: 11px;
-  color: var(--bsp-muted);
-}
-
-.bsp-switch-track {
-  position: relative;
-  width: 40px;
-  height: 23px;
-  border-radius: 999px;
-  background: var(--bsp-track);
-  transition: background-color var(--bsp-ease);
-  flex-shrink: 0;
-}
-
-.bsp-switch-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: var(--bsp-thumb);
-  box-shadow: 0 1px 3px rgba(21, 32, 51, 0.25);
-  transition: transform var(--bsp-ease);
-}
-
-.bsp-switch input:checked + .bsp-switch-copy + .bsp-switch-track {
-  background: var(--bsp-primary);
-}
-
-.bsp-switch input:checked + .bsp-switch-copy + .bsp-switch-track .bsp-switch-thumb {
-  transform: translateX(17px);
-}
-
-.bsp-switch:focus-within,
-.bsp-switch input:focus-visible + .bsp-switch-copy + .bsp-switch-track {
-  outline: 2px solid rgba(47, 111, 237, 0.35);
-  outline-offset: 2px;
-}
-
-/* ---------- 更多设置 ---------- */
-
-.bsp-more {
-  border: 1px solid var(--bsp-line);
-  border-radius: var(--bsp-radius);
-  background: var(--bsp-surface);
-  box-shadow: var(--bsp-inset);
-}
-
-.bsp-more > summary {
-  list-style: none;
+.bsp-more summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 7px 12px;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 650;
   cursor: pointer;
 }
 
-.bsp-more > summary::-webkit-details-marker {
+.bsp-more summary::-webkit-details-marker {
   display: none;
 }
 
-.bsp-more > summary:focus-visible {
-  outline: 2px solid var(--bsp-primary);
-  outline-offset: -2px;
-  border-radius: var(--bsp-radius);
-}
-
-.bsp-more-title {
-  font-size: 12.5px;
-  font-weight: 600;
+.bsp-more summary:focus-visible {
+  outline: 2px solid var(--bsp-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .bsp-more-chevron {
   color: var(--bsp-subtle);
-  transition: transform var(--bsp-ease);
   flex: none;
+  transition: transform var(--bsp-ease);
 }
 
 .bsp-more[open] .bsp-more-chevron {
   transform: rotate(180deg);
 }
 
-.bsp-tabs {
-  display: flex;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--bsp-line);
-}
-
-.bsp-tabs [role="tab"] {
-  flex: 1;
-  margin-bottom: -1px;
-  padding: 9px 2px 8px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--bsp-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.bsp-tabs [role="tab"]:hover {
-  color: var(--bsp-ink);
-}
-
-.bsp-tabs [role="tab"][aria-selected="true"] {
-  color: var(--bsp-primary-deep);
-  font-weight: 650;
-  border-bottom-color: var(--bsp-primary);
-}
-
-.bsp-tabs [role="tab"]:focus-visible {
-  outline: 2px solid var(--bsp-primary);
-  outline-offset: -3px;
-  border-radius: 4px;
+.bsp-more-body {
+  display: grid;
+  gap: 8px;
+  padding-top: 7px;
 }
 
 .bsp-tab-panel {
-  padding: 11px 12px 6px;
+  display: grid;
+  gap: 0;
+  padding-top: 1px;
 }
-
-/* ---------- 表单控件 ---------- */
 
 .bsp-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 128px;
-  gap: 10px;
   align-items: center;
-  padding: 6px 0;
-  font-size: 12.5px;
+  gap: 10px;
+  min-height: 34px;
+  font-size: 13px;
 }
 
 .bsp-field input,
-.bsp-field select {
+.bsp-field select,
+.bsp-domain-label input {
   width: 100%;
   min-width: 0;
-  height: 30px;
-  padding: 4px 7px;
+  height: 32px;
+  padding: 4px 8px;
   border: 1px solid var(--bsp-line);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--bsp-surface-soft);
   color: var(--bsp-ink);
-  font: inherit;
   font-size: 12px;
 }
 
-.bsp-advanced {
-  margin-top: 8px;
-}
-
-.bsp-advanced summary {
-  cursor: pointer;
-  padding: 6px 0;
+.bsp-domain-label input {
+  height: 34px;
+  padding: 5px 9px;
   font-size: 12.5px;
-  font-weight: 600;
 }
 
-.bsp-advanced summary:focus-visible {
-  outline: 2px solid var(--bsp-primary);
+.bsp-field input:focus-visible,
+.bsp-field select:focus-visible,
+.bsp-domain-label input:focus-visible {
+  outline: 2px solid var(--bsp-focus);
   outline-offset: 2px;
 }
 
-.bsp-toggle {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 0;
-  font-size: 12.5px;
-  cursor: pointer;
+.bsp-field input[aria-invalid="true"],
+.bsp-domain-label input[aria-invalid="true"],
+.bsp-form [aria-invalid="true"] {
+  border-color: var(--bsp-danger) !important;
 }
 
-.bsp-toggle input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bsp-toggle-track {
-  position: relative;
-  width: 34px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--bsp-track);
-  transition: background-color var(--bsp-ease);
-  flex: none;
-}
-
-.bsp-toggle-track::after {
-  content: "";
-  position: absolute;
-  top: 2.5px;
-  left: 2.5px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--bsp-thumb);
-  box-shadow: 0 1px 2px rgba(21, 32, 51, 0.25);
-  transition: transform var(--bsp-ease);
-}
-
-.bsp-toggle input:checked + .bsp-toggle-track {
-  background: var(--bsp-primary);
-}
-
-.bsp-toggle input:checked + .bsp-toggle-track::after {
-  transform: translateX(14px);
-}
-
-.bsp-toggle:focus-within,
-.bsp-toggle input:focus-visible + .bsp-toggle-track {
-  outline: 2px solid rgba(47, 111, 237, 0.35);
-  outline-offset: 2px;
-  border-radius: 999px;
-}
-
-.bsp-field :focus-visible,
-.bsp-advanced summary:focus-visible {
-  outline: 2px solid var(--bsp-primary);
-  outline-offset: 2px;
-}
-
-/* ---------- 屏蔽域名 ---------- */
-
-#bsp-domain-controls fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
+.bsp-field-hint {
+  margin: 1px 0 0;
+  color: var(--bsp-muted);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .bsp-domain-label {
   display: grid;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
-#bsp-domain-controls input {
-  width: 100%;
+.bsp-domain-label input::placeholder {
+  color: var(--bsp-subtle);
+  opacity: 1;
+}
+
+#bsp-domain-controls fieldset {
   min-width: 0;
-  height: 32px;
-  padding: 5px 8px;
-  border: 1px solid var(--bsp-line);
-  border-radius: 7px;
-  background: var(--bsp-surface-soft);
-  color: var(--bsp-ink);
-  font: inherit;
-  font-size: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .bsp-domain-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 7px;
-}
-
-.bsp-domain-actions button {
-  height: 29px;
-  padding: 0 9px;
-  border: 1px solid var(--bsp-line);
-  border-radius: 7px;
-  background: var(--bsp-surface);
-  color: var(--bsp-ink);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.bsp-domain-actions button:hover {
-  border-color: var(--bsp-line-strong);
-  background: var(--bsp-surface-hover);
-}
-
-#bsp-domain-controls :focus-visible {
-  outline: 2px solid var(--bsp-primary);
-  outline-offset: 2px;
+  margin-top: 8px;
 }
 
 #bsp-domain-controls :disabled {
@@ -836,7 +678,39 @@ body {
   cursor: default;
 }
 
-/* ---------- 自检与底部 ---------- */
+.bsp-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--bsp-line);
+  border-radius: 8px;
+  background: var(--bsp-surface);
+  color: var(--bsp-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bsp-btn:hover {
+  border-color: var(--bsp-line-strong);
+}
+
+.bsp-btn-primary {
+  border-color: var(--bsp-cta-bg);
+  background: var(--bsp-cta-bg);
+  color: var(--bsp-cta-ink);
+}
+
+.bsp-btn-primary:hover {
+  border-color: var(--bsp-cta-bg);
+  filter: brightness(0.96);
+}
+
+.bsp-btn:focus-visible {
+  outline: 2px solid var(--bsp-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- help ---------- */
 
 .bsp-help {
   display: grid;
@@ -847,15 +721,14 @@ body {
   margin: 0;
   font-size: 13px;
   font-weight: 650;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--bsp-ink);
+  line-height: 1.35;
 }
 
 .bsp-help > p {
   margin: 0;
   color: var(--bsp-muted);
   font-size: 12px;
+  line-height: 1.4;
 }
 
 .bsp-help-steps {
@@ -865,13 +738,14 @@ body {
   padding-left: 18px;
   color: var(--bsp-muted);
   font-size: 12px;
+  line-height: 1.4;
 }
 
 .bsp-help-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
 }
 
 .bsp-help-actions button,
@@ -880,14 +754,14 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
-  padding: 5px 9px;
+  min-height: 32px;
+  padding: 5px 11px;
   border: 1px solid var(--bsp-line);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--bsp-surface);
   color: var(--bsp-ink);
-  font: inherit;
   font-size: 12px;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
@@ -896,7 +770,17 @@ body {
 .bsp-help-actions a:hover,
 .bsp-help-copy:hover {
   border-color: var(--bsp-line-strong);
-  background: var(--bsp-surface-hover);
+}
+
+#bsp-help-check {
+  border-color: var(--bsp-cta-bg);
+  background: var(--bsp-cta-bg);
+  color: var(--bsp-cta-ink);
+}
+
+#bsp-help-check:hover {
+  border-color: var(--bsp-cta-bg);
+  filter: brightness(0.96);
 }
 
 .bsp-help-actions button:disabled {
@@ -904,22 +788,23 @@ body {
   cursor: wait;
 }
 
+.bsp-help-copy {
+  justify-self: start;
+}
+
 .bsp-help-actions :focus-visible,
 .bsp-help-copy:focus-visible,
-.bsp-restore:focus-visible,
-.bsp-help-link:focus-visible {
-  outline: 2px solid var(--bsp-primary);
+.bsp-text-btn:focus-visible {
+  outline: 2px solid var(--bsp-focus);
   outline-offset: 2px;
 }
 
-#bsp-help-status {
+.bsp-help-status {
   min-height: 1em;
   margin: 0;
 }
 
-.bsp-help-copy {
-  justify-self: start;
-}
+/* ---------- footer ---------- */
 
 .bsp-footer {
   display: flex;
@@ -929,44 +814,30 @@ body {
   padding: 0 2px;
 }
 
-.bsp-help-link {
+.bsp-text-btn {
+  min-height: 32px;
+  padding: 6px 2px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
-  padding: 3px 2px;
   color: var(--bsp-muted);
-  font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+.bsp-text-btn:hover {
+  color: var(--bsp-ink);
+}
+
+.bsp-help-link {
   text-decoration: underline;
+  text-decoration-color: var(--bsp-line-strong);
   text-underline-offset: 3px;
 }
 
-.bsp-help-link:hover {
-  color: var(--bsp-ink);
-}
-
-.bsp-restore {
-  height: 29px;
-  padding: 0 10px;
-  border: 1px solid var(--bsp-line);
-  border-radius: 8px;
-  background: var(--bsp-surface);
-  color: var(--bsp-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.bsp-restore:hover {
-  border-color: var(--bsp-line-strong);
-  background: var(--bsp-surface-hover);
-  color: var(--bsp-ink);
-}
-
 .bsp-restore.is-armed {
-  border-color: var(--bsp-primary);
-  color: var(--bsp-primary-deep);
-  background: var(--bsp-selected-solid);
+  color: var(--bsp-danger);
+  font-weight: 600;
 }
 
 .bsp-restore-status {
@@ -974,14 +845,14 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bsp-mode-card,
-  .bsp-switch,
+  .bsp-mode-tile,
+  .bsp-mode-icon,
   .bsp-switch-track,
-  .bsp-switch-thumb,
-  .bsp-toggle-track,
-  .bsp-toggle-track::after,
+  .bsp-switch-track::after,
   .bsp-preset-chips button,
-  .bsp-more-chevron {
+  .bsp-tabs [role="tab"],
+  .bsp-more-chevron,
+  #bsp-onboarding-try {
     transition: none;
   }
 }

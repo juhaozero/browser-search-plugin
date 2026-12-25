@@ -128,9 +128,11 @@ test("更多设置默认收起，标签页切换面板，底部入口控制自�
   helpToggle.click();
   assert.equal(document.getElementById("bsp-help").hidden, false);
   assert.equal(helpToggle.getAttribute("aria-expanded"), "true");
+  assert.equal(helpToggle.textContent, "Hide troubleshooting");
   helpToggle.click();
   assert.equal(document.getElementById("bsp-help").hidden, true);
   assert.equal(helpToggle.getAttribute("aria-expanded"), "false");
+  assert.equal(helpToggle.textContent, "Layout not applied?");
 });
 
 test("boot 与即时设置共用偏好校验，非法列模式安全回退", async () => {
@@ -357,6 +359,7 @@ test("弹窗可切换列模式和自动翻页，并显示翻页参数", async ()
   }
   document.querySelector("input[name='autoPage']").checked = false;
   await popup.commit();
+  assert.equal(document.getElementById("bsp-mode-help").textContent, "Dual: Two columns side by side");
   assert.deepEqual(await store.load(), {
     ...DEFAULT_PREFS,
     columnMode: "double",
@@ -369,13 +372,32 @@ test("弹窗可切换列模式和自动翻页，并显示翻页参数", async ()
   });
 });
 
+test("弹窗切换列模式时立即更新当前模式说明", async () => {
+  const store = createMemoryPrefsStore();
+  const { document } = parseHTML(popupHtml());
+  await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore("zh") });
+  assert.equal(document.getElementById("bsp-mode-help").textContent, "自动：宽屏双列，窄屏单列居中");
+  const double = document.querySelector('input[name="columnMode"][value="double"]');
+  const auto = document.querySelector('input[name="columnMode"][value="auto"]');
+  auto.checked = false;
+  double.checked = true;
+  double.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
+  assert.equal(document.getElementById("bsp-mode-help").textContent, "双列：宽屏左右并排两列");
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal((await store.load()).columnMode, "double");
+});
+
 test("弹窗按 locale 自动显示英文、简体和繁体，且没有切换按钮", async () => {
   const cases = [
-    ["en", "en", "Cleaner, more readable search layouts", "Auto page"],
-    ["zh", "zh-CN", "把搜索结果排成更易读的版式", "自动翻页"],
-    ["zh-Hant", "zh-Hant", "把搜尋結果排成更易讀的版面", "自動翻頁"],
+    ["en", "en", "Cleaner, more readable search layouts", "Auto page",
+      "Auto: Dual on wide screens, centered on narrow", "Auto"],
+    ["zh", "zh-CN", "把搜索结果排成更易读的版式", "自动翻页",
+      "自动：宽屏双列，窄屏单列居中", "自动"],
+    ["zh-Hant", "zh-Hant", "把搜尋結果排成更易讀的版面", "自動翻頁",
+      "自動：寬螢幕雙欄，窄螢幕單欄置中", "自動"],
   ];
-  for (const [locale, lang, tagline, autoPage] of cases) {
+  for (const [locale, lang, tagline, autoPage, modeHelp, widthPlaceholder] of cases) {
     const store = createMemoryPrefsStore();
     const localeStore = createLocaleStore(locale);
     const { document } = parseHTML(popupHtml());
@@ -386,6 +408,8 @@ test("弹窗按 locale 自动显示英文、简体和繁体，且没有切换按
     assert.equal(document.documentElement.dataset.locale, locale);
     assert.equal(document.querySelector("[data-i18n='tagline']").textContent, tagline);
     assert.equal(document.querySelector("[data-i18n='autoPage']").textContent, autoPage);
+    assert.equal(document.getElementById("bsp-mode-help").textContent, modeHelp);
+    assert.equal(document.querySelector("[name='maxColumnWidth']").getAttribute("placeholder"), widthPlaceholder);
     assert.equal(document.querySelector("button[data-locale]"), null);
   }
 });

@@ -1,4 +1,4 @@
-import { applyLocale, createLocaleStore, DEFAULT_LOCALE, detectLocale, t } from "./i18n.mjs";
+import { applyLocale, createLocaleStore, DEFAULT_LOCALE, detectLocale, normalizeLocale, t } from "./i18n.mjs";
 import { DEFAULT_PREFS, PREF_PRESETS, applyPreset, createChromePrefsStore, normalizePrefs } from "./preferences.mjs";
 import { mountPopupDomains } from "./popup-domains.mjs";
 import { finishOnboarding, hasPendingOnboarding } from "./onboarding.mjs";
@@ -24,8 +24,8 @@ export async function mountPopup(document, deps = {}) {
   const localeStore = deps.localeStore ?? createLocaleStore(detectLocale(api));
 
   const [prefs, locale] = await Promise.all([store.load(), localeStore.load()]);
-  paint(document, prefs);
   applyLocale(document, locale);
+  paint(document, prefs);
   const form = document.getElementById("bsp-prefs");
   if (!form) throw new Error("弹窗缺少表单");
   const saveError = document.getElementById("bsp-prefs-save-error");
@@ -181,6 +181,7 @@ export async function mountPopup(document, deps = {}) {
 
   form.addEventListener("change", event => {
     if (event.target.closest("#bsp-domain-controls")) return;
+    if (event.target.matches('input[name="columnMode"]')) paintModeHelp(document, event.target.value);
     saveFromForm();
   });
   form.addEventListener("submit", event => event.preventDefault());
@@ -300,6 +301,9 @@ function mountHelpToggle(document) {
     const open = panel.hidden;
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
+    const key = open ? "helpHide" : "helpTitle";
+    toggle.setAttribute("data-i18n", key);
+    toggle.textContent = t(document.documentElement.dataset.locale, key);
   });
 }
 
@@ -317,12 +321,6 @@ function mountLayoutCheck(document, api) {
   const status = document.getElementById("bsp-help-status");
   const locale = () => document.documentElement.dataset.locale;
   const engineNames = { google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo", baidu: "Baidu" };
-  const modeKeys = {
-    original: "modeOriginal",
-    single: "modeSingle",
-    "single-center": "modeSingleCenter",
-    double: "modeDouble",
-  };
   let latest = null;
   let statusState = null;
 
@@ -348,7 +346,7 @@ function mountLayoutCheck(document, api) {
   }
 
   function modeName(mode) {
-    const key = modeKeys[mode];
+    const key = MODE_I18N[mode]?.[0];
     return key ? t(locale(), key) : mode;
   }
 
@@ -427,12 +425,35 @@ function mountLayoutCheck(document, api) {
   copy?.addEventListener("click", () => { void copyDiagnostics(); });
 }
 
+const MODE_I18N = {
+  auto: ["modeAuto", "modeAutoDesc"],
+  original: ["modeOriginal", "modeOriginalDesc"],
+  single: ["modeSingle", "modeSingleDesc"],
+  "single-center": ["modeSingleCenter", "modeSingleCenterDesc"],
+  double: ["modeDouble", "modeDoubleDesc"],
+};
+
+/**
+ * 更新当前列模式的一行说明，文案随界面语言显示。
+ * @param {Document} document
+ * @param {string} mode
+ */
+function paintModeHelp(document, mode) {
+  const help = document.getElementById("bsp-mode-help");
+  if (!help) return;
+  const [labelKey, descriptionKey] = MODE_I18N[mode] ?? MODE_I18N.auto;
+  const locale = normalizeLocale(document.documentElement.dataset.locale);
+  const separator = locale === "en" ? ": " : "：";
+  help.textContent = `${t(locale, labelKey)}${separator}${t(locale, descriptionKey)}`;
+}
+
 /**
  * @param {Document} document
  * @param {Partial<typeof DEFAULT_PREFS>} prefs
  */
 export function paint(document, prefs) {
   const normalized = normalizePrefs(prefs);
+  paintModeHelp(document, normalized.columnMode);
   const matchingPreset = Object.keys(PREF_PRESETS).find(name =>
     Object.entries(PREF_PRESETS[name]).every(([key, value]) => normalized[key] === value),
   );

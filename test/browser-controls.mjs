@@ -156,6 +156,12 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
       [true, true, true],
     );
     assert.equal(await page.evaluate(() => document.body.getBoundingClientRect().height <= 600), true);
+    assert.equal(await page.$eval("#bsp-mode-help", el => el.textContent), "自动：宽屏双列，窄屏单列居中");
+    await page.evaluate(() => document.querySelector('input[name="columnMode"][value="double"]').click());
+    assert.equal(await page.$eval("#bsp-mode-help", el => el.textContent), "双列：宽屏左右并排两列");
+    await page.evaluate(() => document.querySelector('input[name="columnMode"][value="auto"]').click());
+    await page.waitForFunction(() => controlsStored.prefs?.columnMode === "auto");
+    assert.equal(await page.$eval("#bsp-mode-help", el => el.textContent), "自动：宽屏双列，窄屏单列居中");
     // 切换预设不应让弹窗尺寸跳动（预设徽标用 visibility 保留占位）
     const popupSize = () => page.evaluate(() => [
       document.body.getBoundingClientRect().width,
@@ -175,6 +181,7 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
     assert.equal(await page.$eval('[name="columnMode"]', el => el.checkVisibility()), true);
     assert.equal(await page.$eval('[name="pageDomains"]', el => el.checkVisibility()), false);
     await page.click("#bsp-more > summary");
+    assert.equal(await page.evaluate(() => document.body.getBoundingClientRect().height <= 600), true);
     await page.click("#bsp-tab-domains");
     await page.type('[name="pageDomains"]', 'zhihu.com');
     await page.click('[data-domain-apply]');
@@ -227,6 +234,63 @@ test("Chromium：四组设置、可恢复广告、侧栏预算、自动继续与
       getComputedStyle(document.documentElement).getPropertyValue("--bsp-bg").trim()), "#0f1622");
     await page.screenshot({ path: ".scratch/reading-controls-popup-dark.png", fullPage: true });
 
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("英文弹窗默认与展开更多设置都不超过 600px", async () => {
+  const executablePath = process.env.CHROME_PATH ?? [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "/usr/bin/google-chrome", "/usr/bin/chromium",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].find(existsSync);
+  const browser = await puppeteer.launch({ executablePath, headless: true, timeout: 15000,
+    args: process.env.BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu"] : [] });
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.setViewport({ width: 400, height: 640 });
+    const popupHtml = (await readFile("extension/popup.html", "utf8")).replace('<script src="popup.js"></script>', "");
+    await page.setContent(popupHtml);
+    await page.addStyleTag({ content: await readFile("extension/popup.css", "utf8") });
+    await page.evaluate(() => {
+      window.englishStored = {};
+      window.chrome = {
+        i18n: { getUILanguage: () => "en-US" },
+        runtime: { id: "test-extension", getManifest: () => ({ version: "1.0.9" }) },
+        tabs: {
+          query: async () => [{ id: 7 }],
+          sendMessage: async () => ({ supported: true, host: "www.google.com", engine: "google",
+            mode: "double", ready: true, active: true, diagnostic: null }),
+        },
+        storage: {
+          sync: {
+            get: async key => ({ [key]: englishStored[key] }),
+            set: async next => { Object.assign(englishStored, next); },
+          },
+          local: { get: async () => ({}), set: async () => {}, remove: async () => {} },
+          onChanged: { addListener() {}, removeListener() {} },
+        },
+      };
+    });
+    const popup = await esbuild.build({ entryPoints: ["src/popup.mjs"], bundle: true, write: false, format: "iife" });
+    await page.addScriptTag({ content: popup.outputFiles[0].text });
+    await page.waitForFunction(() => document.querySelector("[name='pagesPerBatch']").value === "10");
+    assert.equal(await page.$eval("#bsp-mode-help", el => el.textContent),
+      "Auto: Dual on wide screens, centered on narrow");
+    assert.equal(await page.evaluate(() => document.body.getBoundingClientRect().height <= 600), true);
+    assert.deepEqual(
+      await page.$$eval(".bsp-preset-chips button", chips => chips.map(el => [el.textContent, el.scrollHeight <= el.clientHeight + 1])),
+      [["Simple", true], ["Focused", true], ["Minimal", true]],
+    );
+    await page.click("#bsp-more > summary");
+    assert.equal(await page.evaluate(() => document.body.getBoundingClientRect().height <= 600), true);
+    assert.deepEqual(
+      await page.$$eval("#bsp-tabs [role='tab']", tabs => tabs.map(el => el.textContent)),
+      ["Content", "Domains", "Display", "Paging", "Navigation"],
+    );
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

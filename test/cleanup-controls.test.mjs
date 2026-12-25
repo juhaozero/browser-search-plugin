@@ -112,9 +112,10 @@ test("预设调整外观并保留独立的翻页、布局和导航偏好，高�
   const store = createMemoryPrefsStore(initial);
   const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
   assert.deepEqual(
-    Array.from(document.querySelectorAll("#bsp-prefs > section, #bsp-prefs > details, #bsp-prefs > footer"),
-      el => el.id || [...el.classList].find(name => name.startsWith("bsp-") && name !== "bsp-section")),
-    ["bsp-preset-row", "bsp-layout", "bsp-more", "bsp-help", "bsp-footer"],
+    Array.from(document.querySelectorAll(
+      "#bsp-prefs .bsp-panel > section, #bsp-prefs .bsp-panel > details, #bsp-prefs > section, #bsp-prefs > footer",
+    ), el => el.id || [...el.classList].find(name => name.startsWith("bsp-") && name !== "bsp-section")),
+    ["bsp-layout", "bsp-preset-row", "bsp-more", "bsp-help", "bsp-footer"],
   );
   assert.equal(document.getElementById("bsp-more").hasAttribute("open"), false);
   assert.equal(document.getElementById("bsp-help").hidden, true);
@@ -151,7 +152,7 @@ test("预设调整外观并保留独立的翻页、布局和导航偏好，高�
   assert.equal((await store.load()).autoPage, true);
   assert.equal((await store.load()).pagesPerBatch, 7);
   assert.equal(document.querySelector('[data-preset="minimal"]').getAttribute("aria-pressed"), "true");
-  assert.equal(document.querySelector('[data-preset="minimal"]').textContent, "Minimal distractions");
+  assert.equal(document.querySelector('[data-preset="minimal"]').textContent, "Minimal");
   const minimalPreset = document.querySelector('[data-preset="minimal"]');
   for (const name of ["collapsePaa", "collapseVideos", "collapseSnippets"]) {
     const input = document.querySelector(`[name="${name}"]`);
