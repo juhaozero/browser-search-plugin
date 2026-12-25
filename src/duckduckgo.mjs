@@ -1,5 +1,5 @@
 import { DUCKDUCKGO_HOST } from "./search-hosts.mjs";
-import { resolveColumnMode } from "./preferences.mjs";
+import { DEFAULT_PREFS, resolveColumnMode } from "./preferences.mjs";
 import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
 import { MAX_RENDERED_RESULTS } from "./result-limits.mjs";
 
@@ -23,8 +23,8 @@ export function duckDuckGoTitleLink(item) {
 }
 
 export function createDuckDuckGoSession(document, prefs) {
-  let columnMode = resolveColumnMode(prefs.columnMode ?? "single-center", document?.defaultView?.innerWidth);
-  let autoPage = prefs.autoPage ?? true;
+  let columnMode = resolveColumnMode(prefs.columnMode ?? DEFAULT_PREFS.columnMode, document?.defaultView?.innerWidth);
+  let autoPage = prefs.autoPage ?? DEFAULT_PREFS.autoPage;
   let appendedPages = 0;
   const duplicates = new Map();
   const overflowItems = new Set();

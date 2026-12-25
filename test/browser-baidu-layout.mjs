@@ -199,11 +199,13 @@ test("Baidu centers the search box, menu, filters, and result cards", async () =
       window.pageRequests = [];
       window.fetch = async url => {
         pageRequests.push(new URL(url).searchParams.get("pn"));
-        return new Response(`<div id="content_left">
+        const response = new Response(`<div id="content_left">
           <div class="result c-container" mu="https://example.com/one"><h3><a href="/link?new-token">Duplicate</a></h3></div>
           <div id="first" class="result c-container"><h3><a href="https://example.com/three">Three</a></h3></div>
           <div tpl="recommend_list">Do not append</div>
         </div><div tpl="app/page"><a class="n" href="?wd=example&pn=20">Next</a></div>`);
+        Object.defineProperty(response, "url", { value: String(url) });
+        return response;
       };
       baiduLayout.applyPrefs({ columnMode: "double", autoPage: true, pagesPerBatch: 1, nearBottomPx: 0 });
     });

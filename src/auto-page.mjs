@@ -364,12 +364,15 @@ export async function fetchHtmlDocument(url, signal) {
 }
 
 function matchesGooglePage(requested, responseUrl) {
-  if (!responseUrl) return true;
+  if (!responseUrl) return false;
   try {
     const returned = new URL(responseUrl);
-    if (returned.protocol !== "https:" || !GOOGLE_HOSTS.includes(returned.hostname)) return false;
+    if (returned.protocol !== "https:" || returned.hostname !== requested.hostname) return false;
     if (returned.pathname !== "/search") return false;
     if (returned.searchParams.get("q") !== requested.searchParams.get("q")) return false;
+    if (returned.searchParams.has("tbm")) return false;
+    const udm = returned.searchParams.get("udm");
+    if (udm && udm !== "14") return false;
     const expected = Number(requested.searchParams.get("start") ?? 0);
     const actual = Number(returned.searchParams.get("start") ?? 0);
     return Number.isSafeInteger(expected) && expected >= 0 && actual === expected;
@@ -379,10 +382,10 @@ function matchesGooglePage(requested, responseUrl) {
 }
 
 function matchesBaiduPage(requested, responseUrl) {
-  if (!responseUrl) return true;
+  if (!responseUrl) return false;
   try {
     const returned = new URL(responseUrl);
-    if (returned.protocol !== "https:" || !BAIDU_HOSTS.includes(returned.hostname)) return false;
+    if (returned.protocol !== "https:" || returned.hostname !== requested.hostname) return false;
     if (returned.pathname !== "/s") return false;
     const query = url => url.searchParams.get("wd") ?? url.searchParams.get("word");
     if (query(returned) !== query(requested)) return false;
@@ -395,8 +398,8 @@ function matchesBaiduPage(requested, responseUrl) {
 }
 
 function matchesBingPage(document, requested, responseUrl) {
-  const expected = Number(requested.searchParams.get("first"));
-  if (expected <= 1) return true;
+  if (!responseUrl) return false;
+  const expected = Number(requested.searchParams.get("first") ?? 1);
   const offset = href => {
     if (!href) return null;
     try {
@@ -408,11 +411,15 @@ function matchesBingPage(document, requested, responseUrl) {
       return null;
     }
   };
-  if (responseUrl) {
+  try {
     const returned = new URL(responseUrl);
-    if (returned.protocol !== "https:" || offset(responseUrl) !== expected
+    if (returned.protocol !== "https:" || returned.hostname !== requested.hostname
       || returned.searchParams.get("q") !== requested.searchParams.get("q")) return false;
+    if (expected > 1 && offset(responseUrl) !== expected) return false;
+  } catch {
+    return false;
   }
+  if (expected <= 1) return true;
   const pagination = document.querySelector(ENGINE_SELECTORS.bing.paginationContainer);
   const current = pagination?.querySelector(ENGINE_SELECTORS.bing.paginationCurrent);
   if (current?.textContent.trim() === "1") return false;

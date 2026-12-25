@@ -176,6 +176,10 @@ test("register wires install, storage changes, and clicks", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(menus.some((item) => item.id === "bsp-column-single-center" && item.checked), true);
   assert.equal(getTitle(), "SearchLayout · 單欄置中");
+  const initialMenu = menus[0];
+  await api.storage.sync.set({ prefs: { ...syncValues.prefs, pagesPerBatch: 7 } });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(menus[0], initialMenu);
 
   for (const listener of listeners.clicked) listener({ menuItemId: "bsp-column-double" });
   await new Promise((resolve) => setTimeout(resolve, 0));

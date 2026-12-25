@@ -2,7 +2,7 @@ import { GOOGLE_HOSTS, BING_HOSTS, isBaiduSearchPath } from "./search-hosts.mjs"
 import { isSpecialResult, resultBlocks } from "./result-blocks.mjs";
 import { BAIDU_OVERVIEW, BING_OVERVIEW, GOOGLE_OVERVIEW } from "./ai-overview.mjs";
 import { createDuckDuckGoSession, duckDuckGoTitleLink, isDuckDuckGoWeb } from "./duckduckgo.mjs";
-import { resolveColumnMode } from "./preferences.mjs";
+import { DEFAULT_PREFS, resolveColumnMode } from "./preferences.mjs";
 import { ENGINE_SELECTORS } from "./engine-selectors.mjs";
 import { MAX_RENDERED_RESULTS } from "./result-limits.mjs";
 
@@ -46,6 +46,8 @@ export function nextPageUrl(url, document) {
   const defaultOffset = bing ? 1 : 0;
   const offset = Number(parsed.searchParams.get(offsetKey) || defaultOffset);
   if (!Number.isSafeInteger(offset) || offset < defaultOffset) return null;
+  const configuredStep = Number(parsed.searchParams.get(bing ? "count" : "num") || PAGE_SIZE);
+  const pageSize = Number.isSafeInteger(configuredStep) && configuredStep > 0 ? configuredStep : PAGE_SIZE;
   // Bing's regional redirect markers can send a valid pagination request back to page one.
   if (bing) {
     parsed.searchParams.delete("rdr");
@@ -75,11 +77,11 @@ export function nextPageUrl(url, document) {
     }
   }
   if (isBingWeb(parsed)) {
-    parsed.searchParams.set("first", String(offset + PAGE_SIZE));
+    parsed.searchParams.set("first", String(offset + pageSize));
     return parsed.toString();
   }
   if (isGoogleWeb(parsed)) {
-    parsed.searchParams.set("start", String(offset + PAGE_SIZE));
+    parsed.searchParams.set("start", String(offset + pageSize));
     return parsed.toString();
   }
   return null;
@@ -96,8 +98,8 @@ export function createSearchSession(document, url, prefs) {
   const engine = detectEngine(url);
   if (!engine) throw new Error("不是桌面版网页搜索");
   const state = {
-    columnMode: resolveColumnMode(prefs.columnMode ?? "single-center", document?.defaultView?.innerWidth),
-    autoPage: prefs.autoPage ?? true,
+    columnMode: resolveColumnMode(prefs.columnMode ?? DEFAULT_PREFS.columnMode, document?.defaultView?.innerWidth),
+    autoPage: prefs.autoPage ?? DEFAULT_PREFS.autoPage,
   };
   /** @type {WeakMap<Element, Comment>} */
   const origins = new WeakMap();
@@ -117,7 +119,7 @@ export function createSearchSession(document, url, prefs) {
       return engine.name;
     },
     get layoutMode() {
-      return engine.nativeLayout && state.columnMode !== "original" ? state.columnMode : null;
+      return state.columnMode !== "original" ? state.columnMode : null;
     },
     ingest(nextDocument) {
       // 页数暂停由 pager 管理，用户可明确选择继续加载下一批。
@@ -144,8 +146,6 @@ export function createSearchSession(document, url, prefs) {
         const card = document.importNode(item, true);
         stripActiveContent(card, url);
         if (!titleLink(card)) continue;
-        // 导入节点与页面原生结果并存，重复 id 会干扰引擎脚本和样式。
-        card.removeAttribute("id");
         dest.insertBefore(card, pagination);
         added += 1;
       }
@@ -354,7 +354,7 @@ const googleEngine = {
   },
   itemHref(item) {
     const link = titleLink(item) ?? item.querySelector("a[href]");
-    return link?.getAttribute("href") ?? "";
+    return googleTargetUrl(link?.getAttribute("href") ?? "");
   },
 };
 
@@ -399,7 +399,8 @@ function stripActiveContent(card, base) {
   for (const element of [card, ...card.querySelectorAll("*")]) {
     for (const attribute of [...element.attributes]) {
       const name = attribute.localName.toLowerCase();
-      if (name.startsWith("on") || name === "srcdoc" || name === "ping") {
+      // Duplicate ids and forged extension state can interfere with engine scripts and our own selectors.
+      if (name.startsWith("on") || name.startsWith("data-bsp-") || name === "id" || name === "srcdoc" || name === "ping") {
         element.removeAttribute(attribute.name);
         continue;
       }
@@ -434,6 +435,22 @@ export function titleLink(item) {
   if (duckDuckGoLink) return duckDuckGoLink;
   const heading = item.querySelector(item.matches("li.b_algo") ? "h2" : "h3");
   return heading?.querySelector("a[href]") ?? heading?.closest("a[href]") ?? null;
+}
+
+/** Google /url?q= 包装链接的追踪参数每页都变，用目标地址去重和打开。 */
+export function googleTargetUrl(href, base = "https://www.google.com") {
+  if (!href) return "";
+  try {
+    const parsed = new URL(href, base);
+    if (!GOOGLE_HOSTS.includes(parsed.hostname) || parsed.pathname !== "/url") return href;
+    const target = parsed.searchParams.get("q") ?? parsed.searchParams.get("url");
+    if (!target) return href;
+    const resolved = new URL(target, base);
+    if (!["http:", "https:"].includes(resolved.protocol) || resolved.username || resolved.password) return "";
+    return resolved.href;
+  } catch {
+    return href;
+  }
 }
 
 /** 必应追踪参数每页都变；u=a1<base64url> 才是真实地址，用它去重。 */

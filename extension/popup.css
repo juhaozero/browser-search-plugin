@@ -200,6 +200,10 @@ body {
   font-size: 11px;
 }
 
+.bsp-form [aria-invalid="true"] {
+  border-color: #c0352b !important;
+}
+
 /* ---------- 新手引导 ---------- */
 
 .bsp-onboarding-steps {

@@ -46,8 +46,7 @@ export async function mountPopup(document, deps = {}) {
     domains = await mountPopupDomains(document, {
       getDomains: () => blockedDomains,
       saveDomains: async list => {
-        blockedDomains = list;
-        const saved = await commit();
+        const saved = await commit(list);
         return saved.blockedDomains;
       },
     });
@@ -70,6 +69,27 @@ export async function mountPopup(document, deps = {}) {
     restoreStatus.hidden = false;
   }
 
+  function setSaveError(key) {
+    if (!saveError) return;
+    saveError.setAttribute("data-i18n", key);
+    saveError.textContent = t(currentLocale(), key);
+    saveError.hidden = false;
+  }
+
+  function invalidNumericInput() {
+    for (const input of document.querySelectorAll(
+      "#bsp-prefs input[name='maxColumnWidth'], #bsp-prefs input[name='pagesPerBatch'], #bsp-prefs input[name='nearBottomPx']",
+    )) {
+      const raw = input.value.trim();
+      if (input.name === "maxColumnWidth" && raw === "") continue;
+      const value = Number(raw);
+      const min = Number(input.getAttribute("min"));
+      const max = Number(input.getAttribute("max"));
+      if (raw === "" || !Number.isFinite(value) || value < min || value > max) return input;
+    }
+    return null;
+  }
+
   function disarmRestore() {
     if (!restoreArmed) return;
     restoreArmed = false;
@@ -89,10 +109,8 @@ export async function mountPopup(document, deps = {}) {
     restoreArmed = false;
     setRestoreLabel();
     if (restoreStatus) restoreStatus.hidden = true;
-    paint(document, DEFAULT_PREFS);
-    blockedDomains = [];
-    domains?.setDomains([]);
-    const saved = await commit();
+    const saved = await commit([], normalizePrefs(DEFAULT_PREFS));
+    domains?.setDomains(saved.blockedDomains ?? []);
     setRestoreStatus("restoreDone");
     return saved;
   }
@@ -113,12 +131,28 @@ export async function mountPopup(document, deps = {}) {
   mountTabs(document);
   mountHelpToggle(document);
 
-  async function commit() {
-    const next = { ...readForm(document), blockedDomains };
+  async function commit(domainList, formPrefs) {
+    const form = formPrefs ?? readForm(document);
+    if (!formPrefs && domainList === undefined) {
+      const invalid = invalidNumericInput();
+      const inputs = document.querySelectorAll("#bsp-prefs input[type='number']");
+      for (const input of inputs) input.removeAttribute("aria-invalid");
+      if (invalid) {
+        saveGeneration += 1;
+        invalid.setAttribute("aria-invalid", "true");
+        invalid.focus?.();
+        if (saveLocal) saveLocal.hidden = true;
+        setSaveError("prefsValueInvalid");
+        throw new Error("invalid preference value");
+      }
+    }
     const generation = ++saveGeneration;
-    const save = pendingSave.then(() => typeof store.saveWithStatus === "function"
-      ? store.saveWithStatus(next)
-      : store.save(next).then(prefs => ({ prefs, synced: true })));
+    const save = pendingSave.then(() => {
+      const next = { ...form, blockedDomains: domainList ?? blockedDomains };
+      return typeof store.saveWithStatus === "function"
+        ? store.saveWithStatus(next)
+        : store.save(next).then(prefs => ({ prefs, synced: true }));
+    });
     pendingSave = save.catch(() => {});
     try {
       const result = await save;
@@ -131,8 +165,10 @@ export async function mountPopup(document, deps = {}) {
       }
       return saved;
     } catch (error) {
-      if (saveError && generation === saveGeneration) saveError.hidden = false;
-      if (saveLocal && generation === saveGeneration) saveLocal.hidden = true;
+      if (generation === saveGeneration) {
+        if (saveError) setSaveError("prefsSaveFailed");
+        if (saveLocal) saveLocal.hidden = true;
+      }
       throw error;
     }
   }

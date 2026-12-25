@@ -41,7 +41,7 @@ function normalizeBlockedDomains(value) {
     const parsed = parseDomains(item);
     if (parsed) hosts.push(...parsed);
   }
-  return [...new Set(hosts)];
+  return [...new Set(hosts)].slice(0, MAX_BLOCKED_DOMAINS);
 }
 
 // Presets control the appearance and visibility of search results.

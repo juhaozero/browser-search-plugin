@@ -236,11 +236,11 @@
             <p class="bsp-field-hint" data-i18n="pagingMovedHint">The on/off switch is in the Layout card.</p>
             <label class="bsp-field">
               <span data-i18n="pagesPerBatch">Pages per batch</span>
-              <input type="number" name="pagesPerBatch" min="1" max="50" step="1">
+              <input type="number" name="pagesPerBatch" min="1" max="50" step="1" required>
             </label>
             <label class="bsp-field">
               <span data-i18n="nearBottomPx">Distance from bottom (px)</span>
-              <input type="number" name="nearBottomPx" min="0" max="3000" step="1">
+              <input type="number" name="nearBottomPx" min="0" max="3000" step="1" required>
             </label>
             <label class="bsp-toggle"><span data-i18n="autoContinue">Continue after each batch</span><input type="checkbox" name="autoContinue"><span class="bsp-toggle-track" aria-hidden="true"></span></label>
             <p class="bsp-field-hint" data-i18n="autoContinueHint">Off: pause at the batch limit. On: keep loading while near the bottom.</p>

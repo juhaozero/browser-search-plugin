@@ -1,4 +1,4 @@
-import { bingTargetUrl, titleLink } from "./search-session.mjs";
+import { bingTargetUrl, googleTargetUrl, titleLink } from "./search-session.mjs";
 import { safeWebUrl } from "./result-tabs.mjs";
 import { t } from "./i18n.mjs";
 import { BAIDU_HOSTS, BING_HOSTS, DUCKDUCKGO_HOST } from "./search-hosts.mjs";
@@ -12,13 +12,11 @@ export function destinationUrl(href, base, engine) {
   if (!url) return null;
   const parsed = new URL(url);
   if (engine === "bing" && BING_HOSTS.includes(parsed.hostname)) url = bingTargetUrl(url);
-  if (engine === "google" && parsed.origin === new URL(base).origin && parsed.pathname === "/url") {
-    url = parsed.searchParams.get("q") ?? parsed.searchParams.get("url") ?? url;
-  }
+  if (engine === "google") url = googleTargetUrl(url, base);
   if (engine === "duckduckgo" && parsed.hostname === DUCKDUCKGO_HOST && parsed.pathname === "/l/") {
     url = parsed.searchParams.get("uddg") ?? url;
   }
-  return safeWebUrl(url, base);
+  return url ? safeWebUrl(url, base) : null;
 }
 
 export function relatedLinks(document, base, engine) {

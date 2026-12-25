@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseHTML } from "linkedom";
-import { DEFAULT_PREFS, PREF_PRESETS, applyPreset, createMemoryPrefsStore } from "../src/preferences.mjs";
+import { DEFAULT_PREFS, MAX_BLOCKED_DOMAINS, PREF_PRESETS, applyPreset, createMemoryPrefsStore, normalizePrefs } from "../src/preferences.mjs";
 import { createLocaleStore } from "../src/i18n.mjs";
 import { mountPopup } from "../src/popup.mjs";
 import { bootSearchPage } from "../src/boot.mjs";
@@ -65,6 +65,44 @@ test("屏蔽域名超过 200 条时明确提示而不是静默截断", async () 
   await new Promise(resolve => setImmediate(resolve));
   assert.match(document.querySelector("#bsp-domain-error").textContent, /Too many domains \(201\)/);
   assert.deepEqual((await store.load()).blockedDomains, []);
+});
+
+test("偏好归一化把存储里的屏蔽域名限制在 200 条以内", () => {
+  const list = Array.from({ length: 250 }, (_, index) => `site${index}.com`);
+  assert.equal(normalizePrefs({ blockedDomains: list }).blockedDomains.length, MAX_BLOCKED_DOMAINS);
+  const split = [
+    Array.from({ length: 150 }, (_, index) => `a${index}.com`).join(","),
+    Array.from({ length: 150 }, (_, index) => `b${index}.com`).join(","),
+  ];
+  assert.equal(normalizePrefs({ blockedDomains: split }).blockedDomains.length, MAX_BLOCKED_DOMAINS);
+});
+
+test("域名保存失败后，后续其他设置保存不会带入失败域名", async () => {
+  let fail = true;
+  let saved = { ...DEFAULT_PREFS };
+  const store = {
+    load: async () => saved,
+    saveWithStatus: async prefs => {
+      if (fail) throw new Error("Temporary failure");
+      saved = normalizePrefs(prefs);
+      return { prefs: saved, synced: true };
+    },
+  };
+  const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
+  await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  document.querySelector('[name="pageDomains"]').value = "blocked.example";
+  document.querySelector("[data-domain-apply]").click();
+  await tick();
+  assert.match(document.querySelector("#bsp-domain-error").textContent, /Try again/);
+  fail = false;
+  const autoPage = document.querySelector('[name="autoPage"]');
+  autoPage.checked = false;
+  autoPage.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
+  await tick();
+  await tick();
+  assert.deepEqual(saved.blockedDomains, []);
+  assert.equal(saved.autoPage, false);
 });
 
 test("预设调整外观并保留独立的翻页、布局和导航偏好，高级默认关闭", async () => {

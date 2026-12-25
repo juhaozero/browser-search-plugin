@@ -40,6 +40,26 @@ test("弹窗按操作顺序保存设置，旧响应不覆盖最新输入", async
   assert.equal((await newer).pagesPerBatch, 8);
 });
 
+test("弹窗拒绝越界数值并保留输入与错误提示", async () => {
+  const store = createMemoryPrefsStore({ ...DEFAULT_PREFS, pagesPerBatch: 4 });
+  const { document } = parseHTML(popupHtml());
+  const popup = await mountPopup(document, { prefsStore: store, localeStore: createLocaleStore() });
+  const input = document.querySelector('[name="pagesPerBatch"]');
+  const error = document.getElementById("bsp-prefs-save-error");
+  input.value = "0";
+  await assert.rejects(popup.commit(), /invalid preference value/);
+  assert.equal(input.value, "0");
+  assert.equal(input.getAttribute("aria-invalid"), "true");
+  assert.equal(error.hidden, false);
+  assert.match(error.textContent, /allowed range/i);
+  assert.equal((await store.load()).pagesPerBatch, 4);
+  input.value = "5";
+  await popup.commit();
+  assert.equal(input.hasAttribute("aria-invalid"), false);
+  assert.equal(error.hidden, true);
+  assert.equal((await store.load()).pagesPerBatch, 5);
+});
+
 test("同步失败时弹窗提示已保存到本机未同步，恢复后隐藏提示", async () => {
   const { document } = parseHTML(readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8"));
   let synced = false;

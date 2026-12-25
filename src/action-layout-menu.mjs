@@ -111,10 +111,16 @@ export function registerActionLayoutMenu(api) {
   const prefsStore = createChromePrefsStore(api.storage);
   const localeStore = createLocaleStore(detectLocale(api));
   let queue = Promise.resolve();
+  let writes = Promise.resolve();
+  let lastMode = null;
   const sync = () => {
     queue = queue
       .catch(() => {})
       .then(() => refreshActionLayoutMenu(api, prefsStore, localeStore))
+      .then((result) => {
+        if (result) lastMode = result.mode;
+        return result;
+      })
       .catch(() => {});
     return queue;
   };
@@ -122,7 +128,8 @@ export function registerActionLayoutMenu(api) {
   api.runtime.onInstalled.addListener(() => {
     void sync();
   });
-  prefsStore.subscribe?.(() => {
+  prefsStore.subscribe?.(next => {
+    if (normalizePrefs(next).columnMode === lastMode) return;
     void sync();
   });
   api.contextMenus.onClicked.addListener((info) => {
@@ -130,10 +137,14 @@ export function registerActionLayoutMenu(api) {
       void openGitHubFromMenu(api);
       return;
     }
-    void applyColumnModeFromMenu(api, prefsStore, info).then((saved) => {
-      // Same-mode clicks still refresh title/checkmarks if the worker just woke.
-      if (!saved) void sync();
-    });
+    writes = writes
+      .catch(() => {})
+      .then(() => applyColumnModeFromMenu(api, prefsStore, info))
+      .then((saved) => {
+        // Same-mode clicks still refresh title/checkmarks if the worker just woke.
+        if (!saved) void sync();
+      })
+      .catch(() => {});
   });
   void sync();
 }

@@ -92,16 +92,19 @@ test("接入结果会清理脚本、事件、资源列表和危险地址", () =>
     columnMode: "double",
     autoPage: true,
   });
-  const fresh = parseHTML(`<div id="rso"><div class="g" id="imported" onclick="alert(1)"
+  const fresh = parseHTML(`<div id="rso"><div class="g" id="imported" data-bsp-result="1" onclick="alert(1)"
     style="color:red;background:url(https://tracker.test/a.png)">
     <h3><a href="https://example.com/c" onmouseover="alert(1)" ping="https://tracker.test/ping">New</a></h3>
     <img src="data:image/png;base64,AA" srcset="https://tracker.test/a.png 2x">
+    <span id="nested" data-bsp-domain-hidden="true">nested</span>
     <video poster="javascript:alert(1)"></video>
     <a href="javascript:alert(1)">bad</a>
   </div></div>`).document;
   assert.deepEqual(session.ingest(fresh), { added: 1, stopped: false });
   const card = [...document.querySelectorAll("#bsp-results .g")].at(-1);
   assert.equal(card.hasAttribute("id"), false);
+  assert.equal(card.hasAttribute("data-bsp-result"), false);
+  assert.equal(card.querySelector("[id], [data-bsp-domain-hidden]"), null);
   assert.equal(card.hasAttribute("onclick"), false);
   assert.equal(card.getAttribute("style"), "color:red;background:none");
   const link = card.querySelector("h3 a");
@@ -151,8 +154,54 @@ test("下一页地址从当前页往后推一页", () => {
     nextPageUrl("https://www.bing.com/search?q=chrome"),
     "https://www.bing.com/search?q=chrome&first=11",
   );
+  assert.equal(
+    nextPageUrl("https://www.google.com/search?q=chrome&num=5"),
+    "https://www.google.com/search?q=chrome&num=5&start=5",
+  );
+  assert.equal(
+    nextPageUrl("https://www.bing.com/search?q=chrome&count=5"),
+    "https://www.bing.com/search?q=chrome&count=5&first=6",
+  );
+  assert.equal(
+    nextPageUrl("https://www.google.com/search?q=chrome&num=bad"),
+    "https://www.google.com/search?q=chrome&num=bad&start=10",
+  );
   assert.equal(nextPageUrl("https://www.google.com/"), null);
   assert.equal(nextPageUrl("https://www.baidu.com/s?wd=chrome"), null);
+});
+
+test("会话报告当前列模式，原始模式为 null", () => {
+  const { document } = parseHTML(googlePage("chrome"));
+  const session = createSearchSession(document, "https://www.google.com/search?q=chrome", {
+    columnMode: "double",
+    autoPage: false,
+  });
+  assert.equal(session.layoutMode, "double");
+  session.apply({ columnMode: "original" });
+  assert.equal(session.layoutMode, null);
+  session.dispose();
+});
+
+test("直接创建会话也沿用偏好模块的自动列模式默认值", () => {
+  const { document } = parseHTML(googlePage("chrome"));
+  Object.defineProperty(document, "defaultView", { value: { innerWidth: 1440 }, configurable: true });
+  const session = createSearchSession(document, "https://www.google.com/search?q=chrome", {});
+  assert.equal(session.layoutMode, "double");
+  session.dispose();
+});
+
+test("Google /url 包装链接按目标地址去重", () => {
+  const page = href => parseHTML(`<div id="rso"><div class="g"><h3><a href="${href}">Result</a></h3></div></div>`).document;
+  const document = page("/url?q=https%3A%2F%2Fexample.com%2Fx&amp;sa=U&amp;ved=1");
+  const session = createSearchSession(document, "https://www.google.com/search?q=x", {
+    columnMode: "double",
+    autoPage: true,
+  });
+  assert.deepEqual(
+    session.ingest(page("/url?q=https%3A%2F%2Fexample.com%2Fx&amp;sa=U&amp;ved=2")),
+    { added: 0, stopped: true },
+  );
+  session.dispose();
 });
 
 test("双列只搬走结果条目，页码和相关搜索留在原地", () => {
