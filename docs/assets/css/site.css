@@ -698,97 +698,6 @@ section[id] {
   line-height: 1.72;
 }
 
-/* Showcase cards */
-
-.showcase {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.showcase-card {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--panel);
-  box-shadow: var(--shadow-soft);
-}
-
-.showcase-card.featured {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
-  gap: 36px;
-  align-items: center;
-  padding: 36px;
-  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--panel) 68%);
-}
-
-.card-tag {
-  margin-bottom: 8px;
-  color: var(--accent-ink);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.showcase-copy h3 {
-  margin-bottom: 10px;
-  font-size: clamp(1.22rem, 1.9vw, 1.55rem);
-}
-
-.showcase-copy > p:not(.card-tag) {
-  color: var(--muted);
-  font-size: 0.95rem;
-  line-height: 1.72;
-}
-
-.card-points {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card-points li {
-  position: relative;
-  margin-top: 8px;
-  padding-left: 18px;
-  color: var(--body);
-  font-size: 0.91rem;
-  line-height: 1.62;
-}
-
-.card-points li::before {
-  content: "";
-  position: absolute;
-  top: 0.66em;
-  left: 1px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.showcase-shot {
-  margin: 0;
-}
-
-.showcase-card.featured .showcase-shot img {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow: var(--shadow-card);
-}
-
-.showcase-card:not(.featured) .showcase-shot img {
-  width: 100%;
-  border-bottom: 1px solid var(--line);
-}
-
-.showcase-card:not(.featured) .showcase-copy {
-  padding: 22px 24px 26px;
-}
-
 /* Detail grid */
 
 .detail-grid {
@@ -1296,16 +1205,6 @@ section[id] {
     justify-self: start;
   }
 
-  .showcase {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .showcase-card.featured {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px;
-  }
-
   .detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1351,14 +1250,6 @@ section[id] {
 
   .detail-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .showcase-card.featured {
-    padding: 18px;
-  }
-
-  .showcase-card:not(.featured) .showcase-copy {
-    padding: 18px 18px 22px;
   }
 
   .table-scroll {

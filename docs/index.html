@@ -57,7 +57,6 @@
           <nav class="site-nav" aria-label="主导航">
             <ul>
               <li><a href="#features">功能</a></li>
-              <li><a href="#screens">界面</a></li>
               <li><a href="#engines">支持范围</a></li>
               <li><a href="#privacy">隐私</a></li>
               <li><a href="#faq">常见问题</a></li>
@@ -94,7 +93,6 @@
               <nav class="nav-mobile-panel" aria-label="移动端导航">
                 <ul>
                   <li><a href="#features">功能</a></li>
-                  <li><a href="#screens">界面</a></li>
                   <li><a href="#engines">支持范围</a></li>
                   <li><a href="#privacy">隐私</a></li>
                   <li><a href="#faq">常见问题</a></li>
@@ -155,7 +153,7 @@
                 fetchpriority="high"
               />
             </div>
-            <figcaption class="hero-note">Google 结果页，双列模式。页面本身用的是深色主题。</figcaption>
+            <!-- <figcaption class="hero-note">Google 结果页，双列模式。页面本身用的是深色主题。</figcaption> -->
           </figure>
         </div>
       </section>
@@ -221,111 +219,6 @@
         </div>
       </section>
 
-      <section class="section" id="screens" aria-labelledby="screens-title">
-        <div class="container">
-          <header class="sec-head">
-            <div>
-              <p class="eyebrow">界面</p>
-              <h2 id="screens-title">界面长这样。</h2>
-            </div>
-            <p class="sec-intro">五张商店截图：双列、单列居中、自动翻页、安装前后，还有弹窗。</p>
-          </header>
-          <div class="showcase">
-            <article class="showcase-card featured">
-              <div class="showcase-copy">
-                <p class="card-tag">列模式</p>
-                <h3>双列或单列，自动跟着窗口变</h3>
-                <p>
-                  默认是「自动」：视口宽度到 1100px 就排两列，窄了换成单列居中。也可以固定成原始、单列、单列居中或双列，右键工具栏图标就能切换。
-                </p>
-                <ul class="card-points">
-                  <li>Google AI 概览、Bing Copilot、DuckDuckGo Search Assist 和百度 AI 回答卡片按视口中线居中。</li>
-                  <li>卡片密度三档：紧凑、舒适、宽松；单列宽度 320–1600px 可调，双列时每列分别限制。</li>
-                  <li>侧栏、AI 概览和广告显示可以单独开关，原始模式下也生效。</li>
-                </ul>
-              </div>
-              <figure class="showcase-shot">
-                <img
-                  src="assets/img/promo-02-dual-column-zh.jpg"
-                  width="1280"
-                  height="800"
-                  loading="lazy"
-                  decoding="async"
-                  alt="双列模式示意：搜索结果以卡片形式排成两列，右上角标注 2-Column"
-                />
-              </figure>
-            </article>
-            <article class="showcase-card">
-              <figure class="showcase-shot">
-                <img
-                  src="assets/img/promo-01-single-column-zh.jpg"
-                  width="1280"
-                  height="800"
-                  loading="lazy"
-                  decoding="async"
-                  alt="单列居中模式示意：搜索结果排成居中的一列，标题为「单列居中，专注阅读」"
-                />
-              </figure>
-              <div class="showcase-copy">
-                <p class="card-tag">阅读</p>
-                <h3>单列居中</h3>
-                <p>窗口窄，或者想少看一点内容时用。搜索框、主导航和筛选栏会跟着对齐，页面中线就是结果列的中线。</p>
-              </div>
-            </article>
-            <article class="showcase-card">
-              <figure class="showcase-shot">
-                <img
-                  src="assets/img/promo-03-auto-page-zh.jpg"
-                  width="1280"
-                  height="800"
-                  loading="lazy"
-                  decoding="async"
-                  alt="自动翻页示意：多页结果卡片层叠，底部显示加载进度与原生页码"
-                />
-              </figure>
-              <div class="showcase-copy">
-                <p class="card-tag">自动翻页</p>
-                <h3>滚到底，下一页接在后面</h3>
-                <p>默认每批 10 页，每批加载完先停下。失败可以重试，重复链接会去掉，最多保留 1000 条结果。</p>
-              </div>
-            </article>
-            <article class="showcase-card">
-              <figure class="showcase-shot">
-                <img
-                  src="assets/img/promo-04-before-after-zh.jpg"
-                  width="1280"
-                  height="800"
-                  loading="lazy"
-                  decoding="async"
-                  alt="安装前后对比示意：左侧为引擎默认的单列结果，右侧为 SearchLayout 双列结果"
-                />
-              </figure>
-              <div class="showcase-copy">
-                <p class="card-tag">原始模式</p>
-                <h3>切回「原始」就能对照</h3>
-                <p>关闭开关或切回原始模式时，结果回到打开页面时的位置，扩展改过的样式和节点也会还原。已经追加的结果留在末尾。</p>
-              </div>
-            </article>
-            <article class="showcase-card">
-              <figure class="showcase-shot">
-                <img
-                  src="assets/img/promo-05-settings-popup-zh.jpg"
-                  width="1280"
-                  height="800"
-                  loading="lazy"
-                  decoding="async"
-                  alt="SearchLayout 弹窗总览：布局、自动翻页、阅读预设与更多设置中的域名标签页"
-                />
-              </figure>
-              <div class="showcase-copy">
-                <p class="card-tag">弹窗</p>
-                <h3>常用开关都在弹窗里</h3>
-                <p>布局、自动翻页和阅读预设在第一屏。「更多设置」按内容、域名、外观、翻页参数、导航五组收起，屏蔽域名最多存 200 条。</p>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
 
       <section class="section" id="details" aria-labelledby="details-title">
         <div class="container">
@@ -463,7 +356,7 @@
           <p class="engine-note">
             <strong>不支持：</strong>图片、视频、资讯、地图等垂类搜索，手机版页面，以及搜索首页或结果落地页。
           </p>
-          <p class="meta-line">Chrome 116+ · Manifest V3 · 弹窗跟随系统深浅色，界面支持 English、简体中文、繁體中文。</p>
+          <!-- <p class="meta-line">Chrome 116+ · Manifest V3 · 弹窗跟随系统深浅色，界面支持 English、简体中文、繁體中文。</p> -->
         </div>
       </section>
 
@@ -628,7 +521,7 @@
             </ul>
           </nav>
         </div>
-        <p class="footer-note">本站不加载统计、广告或第三方字体。</p>
+        <!-- <p class="footer-note">本站不加载统计、广告或第三方字体。</p> -->
       </div>
     </footer>
 
