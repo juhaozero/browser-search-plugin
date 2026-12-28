@@ -4,7 +4,7 @@ A Chrome extension that makes **Google, Bing, DuckDuckGo, and Baidu desktop web 
 
 ![Dual-column layout on Google Search](./extension/store-assets/screenshot-04-dual-column-live.png)
 
-[中文说明](./README.md) · [Privacy Policy](./PRIVACY.md)
+[Website](https://juhaozero.github.io/browser-search-plugin/en/) · [中文说明](./README.md) · [Privacy Policy](./PRIVACY.md)
 
 ## Features
 

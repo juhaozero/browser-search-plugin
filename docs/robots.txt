@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://juhaozero.github.io/browser-search-plugin/sitemap.xml

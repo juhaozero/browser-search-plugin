@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SearchLayout — 把搜索结果排成两列</title>
+    <meta
+      name="description"
+      content="SearchLayout 是 Chrome 扩展：在 Google、Bing、百度、DuckDuckGo 的桌面搜索结果页上排成单列或双列，滚到底自动加载下一页。本地处理，不收集数据。"
+    />
+    <link rel="canonical" href="https://juhaozero.github.io/browser-search-plugin/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://juhaozero.github.io/browser-search-plugin/" />
+    <link rel="alternate" hreflang="en" href="https://juhaozero.github.io/browser-search-plugin/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://juhaozero.github.io/browser-search-plugin/" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/icon-32.png" />
+    <link rel="apple-touch-icon" href="assets/img/icon-128.png" />
+    <meta name="theme-color" content="#f6f8fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b111a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SearchLayout" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="SearchLayout — 把搜索结果排成两列" />
+    <meta
+      property="og:description"
+      content="Chrome 扩展：在 Google、Bing、百度、DuckDuckGo 的桌面搜索结果页上排成单列或双列，滚到底自动加载下一页。"
+    />
+    <meta property="og:url" content="https://juhaozero.github.io/browser-search-plugin/" />
+    <meta
+      property="og:image"
+      content="https://juhaozero.github.io/browser-search-plugin/assets/img/promo-tile-marquee-1400x560.png"
+    />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="560" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SearchLayout — 把搜索结果排成两列" />
+    <meta
+      name="twitter:description"
+      content="Chrome 扩展：单列或双列搜索布局与自动翻页，支持 Google、Bing、DuckDuckGo 和百度。"
+    />
+    <meta
+      name="twitter:image"
+      content="https://juhaozero.github.io/browser-search-plugin/assets/img/promo-tile-marquee-1400x560.png"
+    />
+    <link rel="stylesheet" href="assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="site-header">
+      <div class="header-wrap">
+        <div class="header-pill">
+          <a class="brand" href="./" aria-label="SearchLayout 首页">
+            <img src="assets/img/icon-128.png" alt="" width="26" height="26" />
+            <span>SearchLayout</span>
+          </a>
+          <nav class="site-nav" aria-label="主导航">
+            <ul>
+              <li><a href="#features">功能</a></li>
+              <li><a href="#screens">界面</a></li>
+              <li><a href="#engines">支持范围</a></li>
+              <li><a href="#privacy">隐私</a></li>
+              <li><a href="#faq">常见问题</a></li>
+            </ul>
+          </nav>
+          <div class="header-actions">
+            <a class="lang-link" href="en/" hreflang="en" lang="en" aria-label="Switch to English">EN</a>
+            <a
+              class="icon-link"
+              href="https://github.com/juhaozero/browser-search-plugin/"
+              target="_blank"
+              rel="noopener"
+              aria-label="在 GitHub 查看源码"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+                />
+              </svg>
+            </a>
+            <a
+              class="btn btn-primary btn-sm"
+              href="https://chromewebstore.google.com/detail/searchlayout-%E6%90%9C%E7%B4%A2%E7%BB%93%E6%9E%9C%E5%B8%83%E5%B1%80/khadplcnjajhmnkanggjjciajmblcfbk"
+              target="_blank"
+              rel="noopener"
+              >添加到 Chrome</a
+            >
+            <details class="nav-mobile">
+              <summary aria-label="打开导航菜单">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </summary>
+              <nav class="nav-mobile-panel" aria-label="移动端导航">
+                <ul>
+                  <li><a href="#features">功能</a></li>
+                  <li><a href="#screens">界面</a></li>
+                  <li><a href="#engines">支持范围</a></li>
+                  <li><a href="#privacy">隐私</a></li>
+                  <li><a href="#faq">常见问题</a></li>
+                </ul>
+                <div class="panel-divider"></div>
+                <ul>
+                  <li>
+                    <a href="https://github.com/juhaozero/browser-search-plugin/" target="_blank" rel="noopener">GitHub 源码</a>
+                  </li>
+                </ul>
+              </nav>
+            </details>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="container hero-inner">
+          <p class="hero-badge"><span class="hero-badge-dot" aria-hidden="true"></span>Chrome 扩展 · 免费开源</p>
+          <h1>把搜索结果，<br />排成<span class="hero-accent">两列</span>。</h1>
+          <p class="hero-lead">
+            在 Google、Bing、百度、DuckDuckGo 的桌面结果页上排成单列或双列，滚到底自动加载下一页。搜索还是用原来的引擎，浏览器也不用换。
+          </p>
+          <div class="hero-actions">
+            <a
+              class="btn btn-primary btn-lg"
+              href="https://chromewebstore.google.com/detail/searchlayout-%E6%90%9C%E7%B4%A2%E7%BB%93%E6%9E%9C%E5%B8%83%E5%B1%80/khadplcnjajhmnkanggjjciajmblcfbk"
+              target="_blank"
+              rel="noopener"
+            >
+              添加到 Chrome
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+            <a
+              class="btn btn-ghost btn-lg"
+              href="https://github.com/juhaozero/browser-search-plugin/"
+              target="_blank"
+              rel="noopener"
+              >GitHub 源码</a
+            >
+          </div>
+          <p class="hero-meta">Chrome 116+ · 4 个搜索引擎 · 2 项扩展 API 权限 · 0 统计与数据收集</p>
+          <figure class="hero-showcase">
+            <div class="shot-frame">
+              <div class="shot-bar" aria-hidden="true">
+                <span class="shot-dots"><span></span><span></span><span></span></span>
+                <span class="shot-url">google.com/search</span>
+              </div>
+              <img
+                src="assets/img/screenshot-04-dual-column-live.png"
+                width="1280"
+                height="800"
+                alt="Google 搜索结果页实拍：SearchLayout 双列模式，结果以两列卡片排列"
+                fetchpriority="high"
+              />
+            </div>
+            <figcaption class="hero-note">Google 结果页，双列模式。页面本身用的是深色主题。</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="features" aria-labelledby="features-title">
+        <div class="container why-grid">
+          <header class="why-head">
+            <p class="eyebrow">为什么用 SearchLayout</p>
+            <h2 id="features-title">几个具体的改动。</h2>
+            <p>这些开关都在弹窗里，改完立刻生效。</p>
+          </header>
+          <div class="why-list">
+            <article class="why-item">
+              <span class="why-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="8" height="14" rx="1.5" />
+                  <rect x="13" y="5" width="8" height="14" rx="1.5" />
+                </svg>
+              </span>
+              <div>
+                <h3>列模式</h3>
+                <p>默认是「自动」：视口宽度到 1100px 就排两列，窄了换成单列居中。也可以固定成原始、单列、单列居中或双列，右键工具栏图标就能切换。</p>
+              </div>
+            </article>
+            <article class="why-item">
+              <span class="why-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 4v13" />
+                  <path d="m6 11 6 6 6-6" />
+                  <path d="M5 21h14" />
+                </svg>
+              </span>
+              <div>
+                <h3>自动翻页</h3>
+                <p>滚到页面底部，下一页结果接在后面，链接会去重，原生页码会隐藏。默认每批 10 页，每批结束先停下；失败可以重试，最多保留 1000 条有效结果。</p>
+              </div>
+            </article>
+            <article class="why-item">
+              <span class="why-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" />
+                </svg>
+              </span>
+              <div>
+                <h3>屏蔽域名</h3>
+                <p>在弹窗里填 pinterest.com、zhihu.com 这样的域名，命中的结果会隐藏，子域名和自动翻页加载的结果也会过滤。最多存 200 条。</p>
+              </div>
+            </article>
+            <article class="why-item">
+              <span class="why-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                  <circle cx="16" cy="7" r="2" />
+                  <circle cx="8" cy="17" r="2" />
+                </svg>
+              </span>
+              <div>
+                <h3>折叠与阅读预设</h3>
+                <p>「大家还在问」、视频轮播、精选摘要可以折叠，需要时再展开。阅读预设有三套：简洁、专注阅读、极简；卡片密度、列宽、Google／Bing 侧栏和广告呈现也能单独调。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="screens" aria-labelledby="screens-title">
+        <div class="container">
+          <header class="sec-head">
+            <div>
+              <p class="eyebrow">界面</p>
+              <h2 id="screens-title">界面长这样。</h2>
+            </div>
+            <p class="sec-intro">五张商店截图：双列、单列居中、自动翻页、安装前后，还有弹窗。</p>
+          </header>
+          <div class="showcase">
+            <article class="showcase-card featured">
+              <div class="showcase-copy">
+                <p class="card-tag">列模式</p>
+                <h3>双列或单列，自动跟着窗口变</h3>
+                <p>
+                  默认是「自动」：视口宽度到 1100px 就排两列，窄了换成单列居中。也可以固定成原始、单列、单列居中或双列，右键工具栏图标就能切换。
+                </p>
+                <ul class="card-points">
+                  <li>Google AI 概览、Bing Copilot、DuckDuckGo Search Assist 和百度 AI 回答卡片按视口中线居中。</li>
+                  <li>卡片密度三档：紧凑、舒适、宽松；单列宽度 320–1600px 可调，双列时每列分别限制。</li>
+                  <li>侧栏、AI 概览和广告显示可以单独开关，原始模式下也生效。</li>
+                </ul>
+              </div>
+              <figure class="showcase-shot">
+                <img
+                  src="assets/img/promo-02-dual-column-zh.jpg"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                  alt="双列模式示意：搜索结果以卡片形式排成两列，右上角标注 2-Column"
+                />
+              </figure>
+            </article>
+            <article class="showcase-card">
+              <figure class="showcase-shot">
+                <img
+                  src="assets/img/promo-01-single-column-zh.jpg"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                  alt="单列居中模式示意：搜索结果排成居中的一列，标题为「单列居中，专注阅读」"
+                />
+              </figure>
+              <div class="showcase-copy">
+                <p class="card-tag">阅读</p>
+                <h3>单列居中</h3>
+                <p>窗口窄，或者想少看一点内容时用。搜索框、主导航和筛选栏会跟着对齐，页面中线就是结果列的中线。</p>
+              </div>
+            </article>
+            <article class="showcase-card">
+              <figure class="showcase-shot">
+                <img
+                  src="assets/img/promo-03-auto-page-zh.jpg"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                  alt="自动翻页示意：多页结果卡片层叠，底部显示加载进度与原生页码"
+                />
+              </figure>
+              <div class="showcase-copy">
+                <p class="card-tag">自动翻页</p>
+                <h3>滚到底，下一页接在后面</h3>
+                <p>默认每批 10 页，每批加载完先停下。失败可以重试，重复链接会去掉，最多保留 1000 条结果。</p>
+              </div>
+            </article>
+            <article class="showcase-card">
+              <figure class="showcase-shot">
+                <img
+                  src="assets/img/promo-04-before-after-zh.jpg"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                  alt="安装前后对比示意：左侧为引擎默认的单列结果，右侧为 SearchLayout 双列结果"
+                />
+              </figure>
+              <div class="showcase-copy">
+                <p class="card-tag">原始模式</p>
+                <h3>切回「原始」就能对照</h3>
+                <p>关闭开关或切回原始模式时，结果回到打开页面时的位置，扩展改过的样式和节点也会还原。已经追加的结果留在末尾。</p>
+              </div>
+            </article>
+            <article class="showcase-card">
+              <figure class="showcase-shot">
+                <img
+                  src="assets/img/promo-05-settings-popup-zh.jpg"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                  alt="SearchLayout 弹窗总览：布局、自动翻页、阅读预设与更多设置中的域名标签页"
+                />
+              </figure>
+              <div class="showcase-copy">
+                <p class="card-tag">弹窗</p>
+                <h3>常用开关都在弹窗里</h3>
+                <p>布局、自动翻页和阅读预设在第一屏。「更多设置」按内容、域名、外观、翻页参数、导航五组收起，屏蔽域名最多存 200 条。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="details" aria-labelledby="details-title">
+        <div class="container">
+          <header class="sec-head">
+            <div>
+              <p class="eyebrow">更多细节</p>
+              <h2 id="details-title">还有一些细节。</h2>
+            </div>
+            <p class="sec-intro">这些也都在弹窗里，默认设置尽量少打扰。</p>
+          </header>
+          <div class="detail-grid">
+            <article class="detail-item">
+              <span class="detail-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                  <circle cx="16" cy="7" r="2" />
+                  <circle cx="8" cy="17" r="2" />
+                </svg>
+              </span>
+              <div>
+                <h3>阅读预设</h3>
+                <p>简洁、专注阅读、极简三套。切换后只改卡片密度、列宽、内容显示、广告和折叠偏好，不动列模式与翻页。</p>
+              </div>
+            </article>
+            <article class="detail-item">
+              <span class="detail-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="6" rx="1.5" />
+                  <rect x="6" y="14" width="12" height="6" rx="1.5" />
+                </svg>
+              </span>
+              <div>
+                <h3>AI 摘要居中</h3>
+                <p>识别到的 Google AI 概览、Bing Copilot、DuckDuckGo Search Assist 和百度 AI 回答卡片按视口中线居中。</p>
+              </div>
+            </article>
+            <article class="detail-item">
+              <span class="detail-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m15 9-2 4-4 2 2-4 4-2Z" />
+                </svg>
+              </span>
+              <div>
+                <h3>导航增强</h3>
+                <p>相关搜索固定条、站点强化、已访问弱化默认关闭，在「更多设置 → 导航」里开启。</p>
+              </div>
+            </article>
+            <article class="detail-item">
+              <span class="detail-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="3" />
+                  <path d="m8.5 12 2.5 2.5 4.5-5" />
+                </svg>
+              </span>
+              <div>
+                <h3>布局自检</h3>
+                <p>「布局没有生效？」读取当前标签的引擎、列模式和诊断代码，复制的内容不含搜索词。</p>
+              </div>
+            </article>
+            <article class="detail-item">
+              <span class="detail-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 5h5v5" />
+                  <path d="M19 5 10 14" />
+                  <path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
+                </svg>
+              </span>
+              <div>
+                <h3>打开方式</h3>
+                <p>自然结果标题可保持引擎默认、当前标签、新标签或后台标签打开；组合键和中键仍遵循浏览器行为。</p>
+              </div>
+            </article>
+            <article class="detail-item">
+              <span class="detail-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+                  <path d="M4 4v5h5" />
+                </svg>
+              </span>
+              <div>
+                <h3>恢复默认</h3>
+                <p>「恢复默认设置」会二次确认，清空屏蔽域名，界面语言保持不变。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="engines" aria-labelledby="engines-title">
+        <div class="container">
+          <header class="sec-head">
+            <div>
+              <p class="eyebrow">支持范围</p>
+              <h2 id="engines-title">只在这四个引擎的结果页生效。</h2>
+            </div>
+            <p class="sec-intro">其他网站完全不动。</p>
+          </header>
+          <div class="table-panel">
+            <div class="table-scroll">
+              <table class="engine-table">
+                <caption class="visually-hidden">SearchLayout 支持的搜索引擎、网址范围与说明</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">引擎</th>
+                    <th scope="col">生效页面</th>
+                    <th scope="col">说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Google</td>
+                    <td><code>google.com</code> / <code>www.google.com</code> 及完整地区域名的 <code>/search*</code></td>
+                    <td>内容脚本只注入 <code>www.</code> 开头的结果页；裸区域域名依赖搜索引擎重定向到 <code>www.</code></td>
+                  </tr>
+                  <tr>
+                    <td>Bing</td>
+                    <td><code>www.bing.com</code>、<code>cn.bing.com</code>、<code>bing.com</code> 的 <code>/search*</code></td>
+                    <td>支持列布局、AI 摘要居中、自动翻页与折叠等</td>
+                  </tr>
+                  <tr>
+                    <td>DuckDuckGo</td>
+                    <td><code>duckduckgo.com</code> 带查询词的根路径</td>
+                    <td>自动翻页使用页面自带的「更多结果」按钮</td>
+                  </tr>
+                  <tr>
+                    <td>百度</td>
+                    <td><code>baidu.com</code> / <code>www.baidu.com</code> 的 <code>/s</code></td>
+                    <td>首页脚本用于检测站内首次搜索跳转，让布局在第一次搜索就生效</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="engine-note">
+            <strong>不支持：</strong>图片、视频、资讯、地图等垂类搜索，手机版页面，以及搜索首页或结果落地页。
+          </p>
+          <p class="meta-line">Chrome 116+ · Manifest V3 · 弹窗跟随系统深浅色，界面支持 English、简体中文、繁體中文。</p>
+        </div>
+      </section>
+
+      <section class="section" id="privacy" aria-labelledby="privacy-title">
+        <div class="container">
+          <div class="privacy-panel">
+            <div class="privacy-copy">
+              <p class="eyebrow">隐私</p>
+              <h2 id="privacy-title">搜索词留在浏览器里。</h2>
+              <p>扩展没有开发者服务器，也不加载远程代码。搜索词、结果和页面内容只在当前页面本地处理，不会上传。</p>
+              <p>
+                偏好设置存在 chrome.storage，包括最多 200 条屏蔽域名。开启 Chrome 同步时，这些设置会跟着你的账号同步；同步写入失败时只保存在本机，弹窗里会提示。
+              </p>
+              <p>扩展不读取浏览历史，也不申请 tabs 或 history 权限。已访问弱化只在当前页面的内存里记录，刷新或关闭页面就清空。</p>
+              <div class="privacy-actions">
+                <a class="text-link" href="privacy.html">
+                  隐私政策
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </a>
+                <a
+                  class="text-link"
+                  href="https://github.com/juhaozero/browser-search-plugin/blob/main/PRIVACY.md"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  PRIVACY.md
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7M9 7h8v8" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+            <dl class="perm-list" aria-label="权限说明">
+              <div>
+                <dt>storage</dt>
+                <dd>保存布局、自动翻页、屏蔽域名这些偏好。</dd>
+              </div>
+              <div>
+                <dt>contextMenus</dt>
+                <dd>只用于工具栏图标上的右键布局菜单，不读取页面内容。</dd>
+              </div>
+              <div>
+                <dt>内容脚本</dt>
+                <dd>只在 Google、Bing、DuckDuckGo、百度的桌面结果页运行。</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="faq" aria-labelledby="faq-title">
+        <div class="container faq-grid">
+          <div class="faq-intro">
+            <p class="eyebrow">FAQ</p>
+            <h2 id="faq-title">常见问题。</h2>
+            <p>还有别的问题？到 GitHub Issues 提。</p>
+            <a
+              class="text-link"
+              href="https://github.com/juhaozero/browser-search-plugin/issues"
+              target="_blank"
+              rel="noopener"
+            >
+              GitHub Issues
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" />
+              </svg>
+            </a>
+          </div>
+          <dl class="faq-list">
+            <div class="faq-item">
+              <dt class="faq-q">要换默认搜索引擎吗？</dt>
+              <dd class="faq-a">不用。它只改结果页的排版，搜索还是走 Google、Bing、百度或 DuckDuckGo。</dd>
+            </div>
+            <div class="faq-item">
+              <dt class="faq-q">收费吗？</dt>
+              <dd class="faq-a">免费，MIT 许可证开源。没有账号，也没有付费档。</dd>
+            </div>
+            <div class="faq-item">
+              <dt class="faq-q">会收集我的搜索词吗？</dt>
+              <dd class="faq-a">不会。都在浏览器本地处理；设置存在 Chrome 里，开启同步时随 Chrome 账号走。详见<a href="privacy.html">隐私政策</a>。</dd>
+            </div>
+            <div class="faq-item">
+              <dt class="faq-q">支持手机版、图片或视频搜索吗？</dt>
+              <dd class="faq-a">不支持。只处理桌面版网页搜索结果页，图片、视频、资讯、地图这些垂类也不在内。</dd>
+            </div>
+            <div class="faq-item">
+              <dt class="faq-q">自动翻页会一直加载吗？</dt>
+              <dd class="faq-a">不会。默认每批 10 页，每批结束会暂停等你继续。可以在「更多设置 → 翻页参数」改成 1–50 页或自动继续，最多保留 1000 条有效结果。</dd>
+            </div>
+            <div class="faq-item">
+              <dt class="faq-q">关掉扩展或切回原始模式，页面会恢复吗？</dt>
+              <dd class="faq-a">会。结果回到打开页面时的位置，扩展改过的样式和节点也会还原；已经追加的结果留在列表末尾。</dd>
+            </div>
+            <div class="faq-item">
+              <dt class="faq-q">遇到问题去哪反馈？</dt>
+              <dd class="faq-a">
+                到 <a href="https://github.com/juhaozero/browser-search-plugin/issues" target="_blank" rel="noopener">GitHub Issues</a> 提 issue。弹窗底部「布局没有生效？」可以复制诊断信息，里面没有搜索词。构建和本地加载步骤在<a href="https://github.com/juhaozero/browser-search-plugin#readme" target="_blank" rel="noopener">仓库 README</a>。
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="cta-band" aria-labelledby="cta-title">
+        <div class="container">
+          <div class="cta-card">
+            <h2 id="cta-title">把搜索结果排成两列。</h2>
+            <p>免费开源，Chrome 116 及以上版本可用。</p>
+            <div class="cta-actions">
+              <a
+                class="btn btn-primary btn-lg"
+                href="https://chromewebstore.google.com/detail/searchlayout-%E6%90%9C%E7%B4%A2%E7%BB%93%E6%9E%9C%E5%B8%83%E5%B1%80/khadplcnjajhmnkanggjjciajmblcfbk"
+                target="_blank"
+                rel="noopener"
+              >
+                添加到 Chrome
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </a>
+              <a
+                class="btn btn-ghost btn-lg"
+                href="https://github.com/juhaozero/browser-search-plugin/"
+                target="_blank"
+                rel="noopener"
+                >GitHub 源码</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a class="brand" href="./">
+              <img src="assets/img/icon-128.png" alt="" width="26" height="26" />
+              <span>SearchLayout</span>
+            </a>
+            <p>Chrome 扩展 · MIT 许可证</p>
+          </div>
+          <nav aria-label="页脚导航">
+            <ul class="footer-links">
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/" target="_blank" rel="noopener">GitHub</a>
+              </li>
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/releases" target="_blank" rel="noopener">Releases</a>
+              </li>
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/issues" target="_blank" rel="noopener">Issues</a>
+              </li>
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+              </li>
+              <li><a href="privacy.html">隐私政策</a></li>
+              <li><a href="en/" hreflang="en" lang="en">English</a></li>
+            </ul>
+          </nav>
+        </div>
+        <p class="footer-note">本站不加载统计、广告或第三方字体。</p>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const nav = document.querySelector(".nav-mobile");
+        if (!nav) return;
+        nav.addEventListener("click", (event) => {
+          if (event.target.closest("a")) nav.open = false;
+        });
+        document.addEventListener("click", (event) => {
+          if (nav.open && !nav.contains(event.target)) nav.open = false;
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && nav.open) nav.open = false;
+        });
+      })();
+    </script>
+  </body>
+</html>

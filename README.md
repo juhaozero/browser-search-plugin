@@ -4,7 +4,7 @@ Chrome 扩展：把 **Google、Bing、DuckDuckGo 和百度的桌面网页搜索�
 
 ![谷歌搜索结果双列布局示意](./extension/store-assets/screenshot-04-dual-column-live.png)
 
-[English](./README.en.md) · [隐私政策](./PRIVACY.md)
+[官网](https://juhaozero.github.io/browser-search-plugin/) · [English](./README.en.md) · [隐私政策](./PRIVACY.md)
 
 ## 功能
 
