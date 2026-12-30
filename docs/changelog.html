@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>更新日志 — SearchLayout</title>
+    <meta
+      name="description"
+      content="SearchLayout 更新日志：记录 Chrome 扩展与官网每次发布的新增功能、体验改进和问题修复。"
+    />
+    <link rel="canonical" href="https://juhaozero.github.io/browser-search-plugin/changelog.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://juhaozero.github.io/browser-search-plugin/changelog.html" />
+    <link rel="alternate" hreflang="en" href="https://juhaozero.github.io/browser-search-plugin/en/changelog.html" />
+    <link rel="alternate" hreflang="x-default" href="https://juhaozero.github.io/browser-search-plugin/changelog.html" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/icon-32.png" />
+    <link rel="apple-touch-icon" href="assets/img/icon-128.png" />
+    <meta name="theme-color" content="#f6f8fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b111a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="SearchLayout" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="更新日志 — SearchLayout" />
+    <meta
+      property="og:description"
+      content="记录 Chrome 扩展与官网每次发布的新增功能、体验改进和问题修复。"
+    />
+    <meta property="og:url" content="https://juhaozero.github.io/browser-search-plugin/changelog.html" />
+    <meta
+      property="og:image"
+      content="https://juhaozero.github.io/browser-search-plugin/assets/img/promo-tile-marquee-1400x560.png"
+    />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="560" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="更新日志 — SearchLayout" />
+    <meta
+      name="twitter:description"
+      content="SearchLayout 更新日志：记录扩展与官网的新增功能、体验改进和问题修复。"
+    />
+    <meta
+      name="twitter:image"
+      content="https://juhaozero.github.io/browser-search-plugin/assets/img/promo-tile-marquee-1400x560.png"
+    />
+    <link rel="stylesheet" href="assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="site-header">
+      <div class="header-wrap">
+        <div class="header-pill">
+          <a class="brand" href="./" aria-label="SearchLayout 首页">
+            <img src="assets/img/icon-128.png" alt="" width="26" height="26" />
+            <span>SearchLayout</span>
+          </a>
+          <nav class="site-nav" aria-label="主导航">
+            <ul>
+              <li><a href="./#features">功能</a></li>
+              <li><a href="./#engines">支持范围</a></li>
+              <li><a href="./#privacy">隐私</a></li>
+              <li><a href="changelog.html" aria-current="page">更新日志</a></li>
+              <li><a href="./#faq">常见问题</a></li>
+            </ul>
+          </nav>
+          <div class="header-actions">
+            <a class="lang-link" href="en/changelog.html" hreflang="en" lang="en" aria-label="Switch to English">EN</a>
+            <a
+              class="icon-link"
+              href="https://github.com/juhaozero/browser-search-plugin/"
+              target="_blank"
+              rel="noopener"
+              aria-label="在 GitHub 查看源码"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+                />
+              </svg>
+            </a>
+            <a
+              class="btn btn-primary btn-sm"
+              href="https://chromewebstore.google.com/detail/searchlayout-%E6%90%9C%E7%B4%A2%E7%BB%93%E6%9E%9C%E5%B8%83%E5%B1%80/khadplcnjajhmnkanggjjciajmblcfbk"
+              target="_blank"
+              rel="noopener"
+              >添加到 Chrome</a
+            >
+            <details class="nav-mobile">
+              <summary aria-label="打开导航菜单">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </summary>
+              <nav class="nav-mobile-panel" aria-label="移动端导航">
+                <ul>
+                  <li><a href="./#features">功能</a></li>
+                  <li><a href="./#engines">支持范围</a></li>
+                  <li><a href="./#privacy">隐私</a></li>
+                  <li><a href="changelog.html" aria-current="page">更新日志</a></li>
+                  <li><a href="./#faq">常见问题</a></li>
+                </ul>
+                <div class="panel-divider"></div>
+                <ul>
+                  <li>
+                    <a href="https://github.com/juhaozero/browser-search-plugin/" target="_blank" rel="noopener">GitHub 源码</a>
+                  </li>
+                </ul>
+              </nav>
+            </details>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="container">
+        <article class="changelog">
+          <p class="eyebrow">更新日志</p>
+          <h1>SearchLayout 更新日志</h1>
+
+          <ol class="release-list">
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.1.0</span></h2>
+                <p class="release-date"><time datetime="2026-12-28">2026-12-28</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>上线产品官网，提供中文、英文首页与隐私政策页面，说明功能、支持范围、权限与隐私处理方式。</span></li>
+                <li><span class="release-tag tag-improve">改进</span><span>更新 Chrome 应用商店说明与产品文案。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修正官网样式与截图显示问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.9</span></h2>
+                <p class="release-date"><time datetime="2026-12-25">2026-12-25</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>自动翻页统一最多保留 1000 条有效结果，达到上限后停止并提示；DuckDuckGo 在关闭自动翻页或切回原始模式时恢复已加载的全部结果。</span></li>
+                <li><span class="release-tag tag-new">新增</span><span>加入 GitHub Actions 持续集成与标签发布流程，自动执行检查、构建扩展包并生成校验文件。</span></li>
+                <li><span class="release-tag tag-improve">改进</span><span>集中维护引擎选择器，加强 DuckDuckGo 末页识别与结果恢复；完善真实页面检查与类型契约检查。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>收紧屏蔽域名数量与主机名校验、分页步长与返回页同源校验，清理导入节点的重复 ID 与扩展属性。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修复会话列模式、Google 包装链接去重、右键菜单保存竞态，以及 DuckDuckGo 关闭自动翻页、切回原始模式和销毁时的页面恢复。</span></li>
+                <li><span class="release-tag tag-improve">改进</span><span>更新弹窗布局与商店截图。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.8</span></h2>
+                <p class="release-date"><time datetime="2026-12-23">2026-12-23</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>调整弹窗布局样式，更新商店图片。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.7</span></h2>
+                <p class="release-date"><time datetime="2026-12-11">2026-12-11</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>重写弹窗界面：主面板聚焦布局、自动翻页和阅读预设，更多设置按内容、域名、外观、翻页参数、导航分组并默认收起。</span></li>
+                <li><span class="release-tag tag-new">新增</span><span>界面、状态条与右键菜单支持英文、简体中文和繁体中文，自动跟随浏览器界面语言。</span></li>
+                <li><span class="release-tag tag-new">新增</span><span>新增布局自检入口，可读取当前标签的引擎、列模式和诊断代码，复制内容不含搜索词。</span></li>
+                <li><span class="release-tag tag-new">新增</span><span>补齐 Chrome 应用商店多语言名称与简介（含日语、西班牙语、德语、法语和韩语）。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.6</span></h2>
+                <p class="release-date"><time datetime="2026-12-08">2026-12-08</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>屏蔽域名改为随偏好保存在 <code>chrome.storage.sync</code>，最多 200 条合法主机名，同步失败时保留本机并提示。</span></li>
+                <li><span class="release-tag tag-improve">改进</span><span>更新宣传图与商店说明。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修复自动翻页静默空转、局部更新误清空、页内查询切换失效。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.5</span></h2>
+                <p class="release-date"><time datetime="2026-12-07">2026-12-07</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>中文和英文产品名称、描述分开维护并同步到商店文案。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.3</span></h2>
+                <p class="release-date"><time datetime="2026-11-23">2026-11-23</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>工具栏图标右键菜单可切换布局偏好，并增加侧栏显示与列工具切换按钮。</span></li>
+                <li><span class="release-tag tag-improve">改进</span><span>补充项目截图。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.2</span></h2>
+                <p class="release-date"><time datetime="2026-11-19">2026-11-19</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>新手教程文案跟随浏览器界面语言。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修正双列模式下 AI 概览加载后偏左、未居中的问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.1</span></h2>
+                <p class="release-date"><time datetime="2026-11-12">2026-11-12</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>首次安装后显示新手教程，可一键开启双列并预览，或直接跳过进入设置；完成状态只保存在当前浏览器。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修正单列居中和双列模式下 AI 概览未居中的问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v1.0.0</span></h2>
+                <p class="release-date"><time datetime="2026-11-10">2026-11-10</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>DuckDuckGo 与百度接入自动翻页，百度支持四种桌面布局并自动对齐搜索框、主导航与筛选栏。</span></li>
+                <li><span class="release-tag tag-improve">改进</span><span>DuckDuckGo 有「更多结果」按钮时沿用扩展批次设置，站点自身开启无限滚动时由站点控制加载。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修复分页显示、下滑翻页、设置显示，以及百度换关键词后布局退回单列、原生图标晚出现时不显示等问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.9</span></h2>
+                <p class="release-date"><time datetime="2026-11-09">2026-11-09</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>调整扩展弹窗首页布局显示。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.8</span></h2>
+                <p class="release-date"><time datetime="2026-11-03">2026-11-03</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>一键阅读预设（简洁 / 专注阅读 / 极简）与屏蔽域名，支持子域名和自动翻页追加结果过滤。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.7</span></h2>
+                <p class="release-date"><time datetime="2026-10-30">2026-10-30</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>更新版本号，无功能变化。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.6</span></h2>
+                <p class="release-date"><time datetime="2026-10-29">2026-10-29</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>三档卡片密度、320–1600px 自定义列宽、Google / Bing 侧栏与 Google AI 概览开关，以及广告原样、折叠、弱化呈现。</span></li>
+                <li><span class="release-tag tag-new">新增</span><span>每批页数、触底距离与自动继续设置；结果打开方式、相关搜索固定条、站点强化和已访问弱化。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.5</span></h2>
+                <p class="release-date"><time datetime="2026-10-27">2026-10-27</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>拆分布局模块，统一版本、域名和布局常量来源，状态条与弹窗统一语言标识，加入 ESLint、测试自动发现与持续集成。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>修复分页加载状态与重试问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.4</span></h2>
+                <p class="release-date"><time datetime="2026-10-22">2026-10-22</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-fix">修复</span><span>修复加载 AI 回答时布局错乱与顶部栏对齐问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.3</span></h2>
+                <p class="release-date"><time datetime="2026-10-09">2026-10-09</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-improve">改进</span><span>提交多语言界面文本，更新宣传图。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.2</span></h2>
+                <p class="release-date"><time datetime="2026-09-24">2026-09-24</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>支持 Bing 桌面网页搜索结果页。</span></li>
+                <li><span class="release-tag tag-fix">修复</span><span>对齐顶部导航栏与搜索框，修正 Bing 搜索布局问题。</span></li>
+              </ul>
+            </li>
+
+            <li class="release">
+              <div class="release-head">
+                <h2 class="release-title"><span class="release-version">v0.0.1</span></h2>
+                <p class="release-date"><time datetime="2026-09-21">2026-09-21</time></p>
+              </div>
+              <ul class="release-notes">
+                <li><span class="release-tag tag-new">新增</span><span>首个版本：Google 与百度桌面网页搜索结果页布局、Chrome 弹窗、扩展图标与导航栏对齐。</span></li>
+              </ul>
+            </li>
+          </ol>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a class="brand" href="./">
+              <img src="assets/img/icon-128.png" alt="" width="26" height="26" />
+              <span>SearchLayout</span>
+            </a>
+            <p>Chrome 扩展 · MIT 许可证</p>
+          </div>
+          <nav aria-label="页脚导航">
+            <ul class="footer-links">
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/" target="_blank" rel="noopener">GitHub</a>
+              </li>
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/releases" target="_blank" rel="noopener">Releases</a>
+              </li>
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/issues" target="_blank" rel="noopener">Issues</a>
+              </li>
+              <li>
+                <a href="https://github.com/juhaozero/browser-search-plugin/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+              </li>
+              <li><a href="changelog.html" aria-current="page">更新日志</a></li>
+              <li><a href="privacy.html">隐私政策</a></li>
+              <li><a href="en/changelog.html" hreflang="en" lang="en">English</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const nav = document.querySelector(".nav-mobile");
+        if (!nav) return;
+        nav.addEventListener("click", (event) => {
+          if (event.target.closest("a")) nav.open = false;
+        });
+        document.addEventListener("click", (event) => {
+          if (nav.open && !nav.contains(event.target)) nav.open = false;
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && nav.open) nav.open = false;
+        });
+      })();
+    </script>
+  </body>
+</html>

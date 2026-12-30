@@ -87,3 +87,15 @@ test("弹窗使用 400px 宽度并跟随系统深浅色", () => {
   assert.match(css, /width:\s*400px/);
   assert.match(css, /@media\s*\(prefers-color-scheme:\s*dark\)/);
 });
+
+test("website changelog records the current version in both languages", () => {
+  const manifest = JSON.parse(read("../extension/manifest.json"));
+  const zh = read("../docs/changelog.html");
+  const en = read("../docs/en/changelog.html");
+  for (const [name, html] of [["zh", zh], ["en", en]]) {
+    assert.ok(html.includes(`<span class="release-version">v${manifest.version}</span>`), `${name} changelog has no release entry for v${manifest.version}`);
+  }
+  const versions = html => [...html.matchAll(/class="release-version">(v[^<]+)</g)].map(match => match[1]);
+  assert.deepEqual(versions(zh), versions(en));
+  assert.match(read("../docs/sitemap.xml"), /changelog\.html/);
+});
